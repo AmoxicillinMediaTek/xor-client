@@ -13,6 +13,7 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
   - **MaceSwap** — swaps to your mace when you hit an enemy, then returns to your original slot. Settings: **Mace Mode** (**Breach** default or **Density**), and **Keybind**. The mace is only swapped in while you are falling fast enough for a smash attack, and it is swapped back after 5 ticks.
   - **SpearLunge** — swaps to your spear and attacks to lunge forward, then returns to your original slot. Settings: **Delay ticks** (1–10, default 1), **Lunge with left click**, **Lunge Keybind** (default **G**), and **Keybind**. The **Lunge Keybind** performs the lunge while the module is on; with **Lunge with left click** the lunge rides on your own attack instead and the keybind row is greyed out; the **Keybind** only turns the module on and off.
 - **World** tab with world modules:
+  - **Bactro** — visual tweaks ported from [BactroMod](https://modrinth.com/mod/bactromod) by Bactrosaurus (LGPL-3.0-only, see `THIRD_PARTY.md`). Settings: **Boat Map**, **No Elder Guardian Overlay**, **No Fog**, **Fullbright**, **Item Scaling** with **Item Scale** (1–100%, default 100%), **Low Fire** with **Low Fire Offset** (-100..100), **Low Shield** with **Low Shield Offset** (-100..100), **No Pumpkin Blur**, **Totem Overlay** with **Totem Overlay Size** (1–100%, default 100%), and **Keybind**. Every option is off by default and only applies while the module is on.
   - **Highlights** — highlights the hitbox of the player you are looking at with an outline and a fill. Settings: only the **Keybind**.
 - **Settings** tab with a **GUI** module offering three font options (**Minecraft** default, **JetBrains Mono**, and **Roboto Mono**) and a configurable open/close keybind (default **Right Shift**). Font changes apply to the whole interface immediately.
 - **AutoRespawn** — automatically respawns you after death, getting you back into action faster.
@@ -50,6 +51,9 @@ The project builds automatically on GitHub Actions; the jar is uploaded as the `
 ## License
 
 MIT
+
+The **Bactro** module and its mixins are derived from BactroMod by Bactrosaurus and are
+licensed under LGPL-3.0-only; see `THIRD_PARTY.md` and `LICENSE-LGPL-3.0.txt`.
 
 The XOR Client GUI defaults to the vanilla Minecraft font and optionally bundles:
 

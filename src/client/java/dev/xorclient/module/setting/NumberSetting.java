@@ -5,6 +5,7 @@ public final class NumberSetting extends Setting {
 	private final double max;
 	private final double step;
 	private final String zeroLabel;
+	private final String suffix;
 	private double value;
 
 	public NumberSetting(String name, double defaultValue, double min, double max, double step) {
@@ -12,11 +13,17 @@ public final class NumberSetting extends Setting {
 	}
 
 	public NumberSetting(String name, double defaultValue, double min, double max, double step, String zeroLabel) {
+		this(name, defaultValue, min, max, step, zeroLabel, null);
+	}
+
+	public NumberSetting(String name, double defaultValue, double min, double max, double step, String zeroLabel,
+			String suffix) {
 		super(name);
 		this.min = min;
 		this.max = max;
 		this.step = step;
 		this.zeroLabel = zeroLabel;
+		this.suffix = suffix;
 		this.value = snap(defaultValue);
 	}
 
@@ -56,6 +63,13 @@ public final class NumberSetting extends Setting {
 	 */
 	public String getZeroLabel() {
 		return zeroLabel;
+	}
+
+	/**
+	 * Text appended to the shown value, for example "%".
+	 */
+	public String getSuffix() {
+		return suffix;
 	}
 
 	public void setValue(double raw) {

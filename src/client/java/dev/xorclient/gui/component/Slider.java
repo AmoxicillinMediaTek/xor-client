@@ -22,6 +22,7 @@ public final class Slider {
 	private boolean dragging;
 	private boolean disabled;
 	private String zeroLabel;
+	private String suffix;
 	private DoubleConsumer onValue;
 
 	public Slider(double min, double max, double step, double initialValue) {
@@ -55,6 +56,13 @@ public final class Slider {
 	 */
 	public void setZeroLabel(String zeroLabel) {
 		this.zeroLabel = zeroLabel;
+	}
+
+	/**
+	 * Text appended to the shown value, for example "%".
+	 */
+	public void setSuffix(String suffix) {
+		this.suffix = suffix;
 	}
 
 	public void setDisabled(boolean disabled) {
@@ -134,7 +142,11 @@ public final class Slider {
 		if (zeroLabel != null && Math.abs(value) < 1.0E-9) {
 			return zeroLabel;
 		}
-		return String.format(Locale.ROOT, "%." + decimals() + "f", value);
+		String text = String.format(Locale.ROOT, "%." + decimals() + "f", value);
+		if (suffix == null || suffix.isEmpty()) {
+			return text;
+		}
+		return text + suffix;
 	}
 
 	/**

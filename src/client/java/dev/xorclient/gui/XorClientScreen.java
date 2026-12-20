@@ -556,6 +556,7 @@ public final class XorClientScreen extends Screen {
 				Slider slider = new Slider(numberSetting.getMin(), numberSetting.getMax(), numberSetting.getStep(),
 						numberSetting.getValue());
 				slider.setZeroLabel(numberSetting.getZeroLabel());
+				slider.setSuffix(numberSetting.getSuffix());
 				slider.setOnValue(numberSetting::setValue);
 				entry.widget = slider;
 			} else if (setting instanceof MultiSelectSetting multiSetting) {

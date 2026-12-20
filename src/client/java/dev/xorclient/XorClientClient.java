@@ -3,6 +3,7 @@ package dev.xorclient;
 import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.impl.AutoAttack;
 import dev.xorclient.module.impl.AutoRespawn;
+import dev.xorclient.module.impl.Bactro;
 import dev.xorclient.module.impl.Gui;
 import dev.xorclient.module.impl.Highlights;
 import dev.xorclient.module.impl.Hitbox;
@@ -29,6 +30,7 @@ public final class XorClientClient implements ClientModInitializer {
 		moduleManager.register(new MaceSwap());
 		moduleManager.register(new SpearLunge());
 		moduleManager.register(new Highlights());
+		moduleManager.register(new Bactro());
 		moduleManager.register(new AutoRespawn());
 		moduleManager.register(new NoEntityInteract());
 		moduleManager.register(new NoRotate());
