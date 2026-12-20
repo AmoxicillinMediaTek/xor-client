@@ -1,0 +1,13 @@
+# Gradle
+.gradle/
+build/
+out/
+bin/
+
+# Minecraft run directory
+run/
+
+# IDE
+.idea/
+*.iml
+.vscode/

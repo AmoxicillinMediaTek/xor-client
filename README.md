@@ -1,0 +1,35 @@
+# XOR Client
+
+XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clean, responsive in-game menu and a small set of optional player utilities that run entirely on the client.
+
+## Features
+
+- Responsive in-game menu with a live world background, list and grid module views, live search, and per-module settings.
+- **AutoRespawn** — automatically respawns you after death, getting you back into action faster.
+- **NoEntityInteract** — prevents interaction with entities you don't want to click, like armor stands during combat. Modes: Only blocks, Only pickaxe, Ignore sword, Ignore axe.
+- Config is saved automatically to `config/xorclient.json` (enabled states, modes, and keybinds).
+- Works on desktop and mobile launchers, including PojavLauncher and Zalith.
+
+## Installation
+
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 1.21.11.
+2. Install [Fabric API](https://modrinth.com/mod/fabric-api) into your `mods` folder.
+3. Download the XOR Client jar from the build artifacts and drop it into your `mods` folder.
+4. Launch the game.
+
+## Usage
+
+Press **Right Shift** while in a world to open the GUI. **Right Shift** or **Escape** closes it.
+
+- Left click a module card to toggle it.
+- Right click a module card, or click its sliders button, to open its settings.
+- Type anywhere to search modules. Backspace deletes.
+- Drag the list or scrollbar (or use the mouse wheel) to scroll.
+
+## Building
+
+The project builds automatically on GitHub Actions; the jar is uploaded as the `XOR-Client` artifact. To build locally with Java 21, run `./gradlew build`.
+
+## License
+
+MIT

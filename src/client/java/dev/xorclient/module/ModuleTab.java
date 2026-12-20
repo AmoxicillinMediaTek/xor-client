@@ -1,0 +1,29 @@
+package dev.xorclient.module;
+
+import dev.xorclient.gui.Icon;
+
+public enum ModuleTab {
+	PLAYER("Player", "Player tools and utilities.", Icon.PERSON);
+
+	private final String title;
+	private final String subtitle;
+	private final Icon icon;
+
+	ModuleTab(String title, String subtitle, Icon icon) {
+		this.title = title;
+		this.subtitle = subtitle;
+		this.icon = icon;
+	}
+
+	public String getTitle() {
+		return title;
+	}
+
+	public String getSubtitle() {
+		return subtitle;
+	}
+
+	public Icon getIcon() {
+		return icon;
+	}
+}

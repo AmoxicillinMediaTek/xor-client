@@ -1,0 +1,101 @@
+package dev.xorclient.gui;
+
+import net.minecraft.client.gui.GuiGraphics;
+
+/**
+ * Procedural vector-like icons drawn from fills only.
+ */
+public final class Icons {
+	private Icons() {
+	}
+
+	public static void draw(GuiGraphics graphics, Icon icon, float cx, float cy, float size, int color) {
+		switch (icon) {
+			case PERSON -> person(graphics, cx, cy, size, color);
+			case LIST -> list(graphics, cx, cy, size, color);
+			case GRID -> grid(graphics, cx, cy, size, color);
+			case SEARCH -> search(graphics, cx, cy, size, color);
+			case BACK -> back(graphics, cx, cy, size, color);
+			case SLIDERS -> sliders(graphics, cx, cy, size, color);
+			case CHEVRON_DOWN -> chevronDown(graphics, cx, cy, size, color);
+		}
+	}
+
+	private static void person(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		Draw.fillCircle(graphics, cx, cy - s * 0.18f, s * 0.17f, color);
+		Draw.fillCircleClipped(graphics, cx, cy + s * 0.33f, s * 0.31f, Float.NEGATIVE_INFINITY, cy + s * 0.37f,
+				color);
+	}
+
+	private static void list(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float rowGap = s * 0.28f;
+		float bullet = Math.max(1.5f, s * 0.14f);
+		float lineHeight = Math.max(1.5f, s * 0.12f);
+		for (int i = -1; i <= 1; i++) {
+			float rowY = cy + i * rowGap;
+			Draw.roundedRect(graphics, cx - s * 0.40f, rowY - bullet / 2f, bullet, bullet, bullet * 0.35f, color);
+			Draw.roundedRect(graphics, cx - s * 0.16f, rowY - lineHeight / 2f, s * 0.56f, lineHeight,
+					lineHeight * 0.5f, color);
+		}
+	}
+
+	private static void grid(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float cell = s * 0.33f;
+		float gap = s * 0.12f;
+		float startX = cx - (cell * 2f + gap) / 2f;
+		float startY = cy - (cell * 2f + gap) / 2f;
+		float r = Math.max(1f, s * 0.07f);
+		for (int row = 0; row < 2; row++) {
+			for (int col = 0; col < 2; col++) {
+				Draw.roundedRect(graphics, startX + col * (cell + gap), startY + row * (cell + gap), cell, cell, r,
+						color);
+			}
+		}
+	}
+
+	private static void search(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float r = s * 0.29f;
+		float thickness = Math.max(1.5f, s * 0.11f);
+		float lensX = cx - s * 0.08f;
+		float lensY = cy - s * 0.08f;
+		Draw.ringCircle(graphics, lensX, lensY, r, thickness, color);
+		Draw.thickLine(graphics, cx + s * 0.13f, cy + s * 0.13f, cx + s * 0.37f, cy + s * 0.37f,
+				Math.max(1.5f, s * 0.12f), color);
+	}
+
+	private static void back(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float thickness = Math.max(1.5f, s * 0.13f);
+		Draw.thickLine(graphics, cx - s * 0.34f, cy, cx + s * 0.34f, cy, thickness, color);
+		Draw.thickLine(graphics, cx - s * 0.08f, cy - s * 0.24f, cx - s * 0.35f, cy, thickness, color);
+		Draw.thickLine(graphics, cx - s * 0.08f, cy + s * 0.24f, cx - s * 0.35f, cy, thickness, color);
+	}
+
+	private static void sliders(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float thickness = Math.max(1.2f, s * 0.09f);
+		float halfW = s * 0.38f;
+		float[] ys = {cy - s * 0.27f, cy, cy + s * 0.27f};
+		float[] knobOffsets = {-s * 0.10f, s * 0.16f, -s * 0.22f};
+		for (int i = 0; i < 3; i++) {
+			Draw.thickLine(graphics, cx - halfW, ys[i], cx + halfW, ys[i], thickness, color);
+		}
+		for (int i = 0; i < 3; i++) {
+			Draw.fillCircle(graphics, cx + knobOffsets[i], ys[i], Math.max(1.8f, s * 0.13f), color);
+		}
+	}
+
+	private static void chevronDown(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float thickness = Math.max(1.5f, s * 0.12f);
+		Draw.thickLine(graphics, cx - s * 0.28f, cy - s * 0.13f, cx, cy + s * 0.16f, thickness, color);
+		Draw.thickLine(graphics, cx + s * 0.28f, cy - s * 0.13f, cx, cy + s * 0.16f, thickness, color);
+	}
+
+	/**
+	 * The sidebar XOR mark: one mint diagonal and one white diagonal crossing each other.
+	 */
+	public static void xLogo(GuiGraphics graphics, float cx, float cy, float size, int mintColor, int whiteColor) {
+		float half = size * 0.38f;
+		float thickness = Math.max(2f, size * 0.16f);
+		Draw.thickLine(graphics, cx - half, cy - half, cx + half, cy + half, thickness, mintColor);
+		Draw.thickLine(graphics, cx + half, cy - half, cx - half, cy + half, thickness, whiteColor);
+	}
+}
