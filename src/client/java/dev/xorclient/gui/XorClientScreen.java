@@ -715,7 +715,7 @@ public final class XorClientScreen extends Screen {
 			openDropdown.renderPopup(graphics, font, mouseX, mouseY, width, height);
 		}
 		MainEntry hoverEntry = null;
-		if (!settingsOpen && openDropdown == null && !draggingList && !scrollbarDragging && !draggingSlider
+		if (!settingsOpen && openDropdown == null && !draggingList && !scrollbarDragging && draggingSlider == null
 				&& scrollView.contains(mouseX, mouseY)) {
 			hoverEntry = findMainEntry(mouseX, mouseY);
 		}
