@@ -3,6 +3,7 @@ package dev.xorclient.module;
 import dev.xorclient.gui.Icon;
 
 public enum ModuleTab {
+	COMBAT("Combat", "Combat tools and utilities.", Icon.SWORDS),
 	PLAYER("Player", "Player tools and utilities.", Icon.PERSON),
 	SETTINGS("Settings", "XOR Client settings.", Icon.GEAR);
 

@@ -8,5 +8,6 @@ public enum Icon {
 	SEARCH,
 	BACK,
 	SLIDERS,
-	CHEVRON_DOWN
+	CHEVRON_DOWN,
+	SWORDS
 }

@@ -108,14 +108,7 @@ public final class Slider {
 	}
 
 	private String formatValue() {
-		if (step >= 1.0 || Math.abs(value - Math.rint(value)) < 1.0E-6) {
-			return Long.toString(Math.round(value));
-		}
-		String text = String.format(Locale.ROOT, "%.2f", value);
-		while (text.contains(".") && (text.endsWith("0") || text.endsWith("."))) {
-			text = text.substring(0, text.length() - 1);
-		}
-		return text;
+		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
 	public void render(GuiGraphics graphics, Font font, double mouseX, double mouseY) {

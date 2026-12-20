@@ -14,6 +14,8 @@ import dev.xorclient.gui.component.Dropdown;
 import dev.xorclient.gui.component.IconTile;
 import dev.xorclient.gui.component.Keybind;
 import dev.xorclient.gui.component.Label;
+import dev.xorclient.gui.component.MultiDropdown;
+import dev.xorclient.gui.component.Popup;
 import dev.xorclient.gui.component.ScrollView;
 import dev.xorclient.gui.component.SearchBox;
 import dev.xorclient.gui.component.Slider;
@@ -25,6 +27,7 @@ import dev.xorclient.module.ModuleTab;
 import dev.xorclient.module.setting.BooleanSetting;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.ModeSetting;
+import dev.xorclient.module.setting.MultiSelectSetting;
 import dev.xorclient.module.setting.NumberSetting;
 import dev.xorclient.module.setting.Setting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,10 +35,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.util.FormattedCharSequence;
 
 public final class XorClientScreen extends Screen {
 	private static final double DRAG_THRESHOLD = 4.0;
 	private static final float TITLE_MAX_SCALE = 1.45f;
+	private static final long TOOLTIP_DELAY_NANOS = 300_000_000L;
 
 	private final ModuleManager manager;
 	private ModuleTab activeTab;
@@ -102,9 +107,11 @@ public final class XorClientScreen extends Screen {
 	// Content models
 	private final List<MainEntry> mainEntries = new ArrayList<>();
 	private final List<SettingEntry> settingEntries = new ArrayList<>();
-	private Dropdown openDropdown;
+	private Popup openDropdown;
 	private Keybind activeKeybind;
 	private Slider draggingSlider;
+	private Module tooltipModule;
+	private long tooltipHoverStartNanos;
 
 	// Pointer state
 	private boolean pointerDownInList;
@@ -125,8 +132,15 @@ public final class XorClientScreen extends Screen {
 	public XorClientScreen(ModuleManager manager) {
 		super(Theme.text("XOR Client"));
 		this.manager = manager;
+		this.activeTab = defaultTab();
+	}
+
+	private ModuleTab defaultTab() {
 		List<ModuleTab> available = manager.getTabs();
-		this.activeTab = available.isEmpty() ? ModuleTab.PLAYER : available.get(0);
+		if (available.contains(ModuleTab.PLAYER)) {
+			return ModuleTab.PLAYER;
+		}
+		return available.isEmpty() ? ModuleTab.PLAYER : available.get(0);
 	}
 
 	private static final class MainEntry {
@@ -173,11 +187,12 @@ public final class XorClientScreen extends Screen {
 		cancelKeybindListening();
 		draggingSlider = null;
 		scrollbarDragging = false;
+		resetTooltip();
 		clearPointer();
 
 		List<ModuleTab> available = manager.getTabs();
 		if (activeTab == null || !available.contains(activeTab)) {
-			activeTab = available.isEmpty() ? ModuleTab.PLAYER : available.get(0);
+			activeTab = defaultTab();
 		}
 		if (settingsOpen) {
 			if (settingsModule == null || !manager.getModules().contains(settingsModule)) {
@@ -189,8 +204,8 @@ public final class XorClientScreen extends Screen {
 					buildSettingEntries();
 				} else {
 					for (SettingEntry entry : settingEntries) {
-						if (entry.widget instanceof Dropdown dropdown) {
-							dropdown.setOpen(false);
+						if (entry.widget instanceof Popup popup) {
+							popup.setOpen(false);
 						} else if (entry.widget instanceof Keybind keybind) {
 							keybind.setListening(false);
 						}
@@ -445,6 +460,7 @@ public final class XorClientScreen extends Screen {
 		cancelKeybindListening();
 		draggingSlider = null;
 		scrollbarDragging = false;
+		resetTooltip();
 		clearPointer();
 		scrollView.setScroll(0f);
 		buildSettingEntries();
@@ -458,6 +474,7 @@ public final class XorClientScreen extends Screen {
 		cancelKeybindListening();
 		draggingSlider = null;
 		scrollbarDragging = false;
+		resetTooltip();
 		clearPointer();
 		scrollView.setScroll(0f);
 		settingEntries.clear();
@@ -466,6 +483,7 @@ public final class XorClientScreen extends Screen {
 	private void switchTab(ModuleTab tab) {
 		activeTab = tab;
 		closeSettings();
+		resetTooltip();
 		scrollView.setScroll(0f);
 		for (Tab ui : tabs) {
 			ui.setSelected(ui.getTab() == activeTab);
@@ -516,6 +534,10 @@ public final class XorClientScreen extends Screen {
 						numberSetting.getValue());
 				slider.setOnValue(numberSetting::setValue);
 				entry.widget = slider;
+			} else if (setting instanceof MultiSelectSetting multiSetting) {
+				MultiDropdown multi = new MultiDropdown(multiSetting.getOptions(), multiSetting.getSelected());
+				multi.setOnToggle(multiSetting::toggle);
+				entry.widget = multi;
 			}
 			settingEntries.add(entry);
 		}
@@ -570,6 +592,12 @@ public final class XorClientScreen extends Screen {
 			float dx = right - dw;
 			dropdown.setBounds(dx, widgetY, dw, widgetH);
 			entry.widgetLeft = dx;
+		} else if (widget instanceof MultiDropdown multi) {
+			float dw = Draw.clamp(cardW * 0.30f, 104f, 190f);
+			dw = Math.min(dw, Math.max(60f, cardW - padX * 2f));
+			float dx = right - dw;
+			multi.setBounds(dx, widgetY, dw, widgetH);
+			entry.widgetLeft = dx;
 		} else if (widget instanceof Keybind keybind) {
 			float kw = Draw.clamp(cardW * 0.26f, 96f, 160f);
 			kw = Math.min(kw, Math.max(60f, cardW - padX * 2f));
@@ -615,8 +643,8 @@ public final class XorClientScreen extends Screen {
 		if (widget instanceof Toggle toggle) {
 			return toggle.contains(mx, my);
 		}
-		if (widget instanceof Dropdown dropdown) {
-			return dropdown.contains(mx, my);
+		if (widget instanceof Popup popup) {
+			return popup.contains(mx, my);
 		}
 		if (widget instanceof Keybind keybind) {
 			return keybind.contains(mx, my);
@@ -686,6 +714,61 @@ public final class XorClientScreen extends Screen {
 		if (openDropdown != null) {
 			openDropdown.renderPopup(graphics, font, mouseX, mouseY, width, height);
 		}
+		MainEntry hoverEntry = null;
+		if (!settingsOpen && openDropdown == null && !draggingList && !scrollbarDragging && !draggingSlider
+				&& scrollView.contains(mouseX, mouseY)) {
+			hoverEntry = findMainEntry(mouseX, mouseY);
+		}
+		Module hoverModule = hoverEntry == null ? null : hoverEntry.module;
+		if (hoverModule != tooltipModule) {
+			tooltipModule = hoverModule;
+			tooltipHoverStartNanos = System.nanoTime();
+		}
+		if (hoverEntry != null && System.nanoTime() - tooltipHoverStartNanos >= TOOLTIP_DELAY_NANOS) {
+			renderTooltip(graphics, hoverEntry.module, mouseX, mouseY);
+		}
+	}
+
+	private void renderTooltip(GuiGraphics graphics, Module module, int mouseX, int mouseY) {
+		String description = module.getDescription();
+		if (description == null || description.isEmpty()) {
+			return;
+		}
+		float pad = Math.max(4f, font.lineHeight / 2f);
+		float maxBoxW = Math.max(12f * font.lineHeight, width * 0.40f);
+		float maxTextW = Math.max(1f, maxBoxW - 2f * pad);
+		List<FormattedCharSequence> lines = font.split(Theme.text(description, false),
+				Math.max(1, (int) Math.floor(maxTextW)));
+		if (lines.isEmpty()) {
+			return;
+		}
+		float textW = 0f;
+		for (FormattedCharSequence line : lines) {
+			textW = Math.max(textW, font.width(line));
+		}
+		float lineHeight = font.lineHeight + 2f;
+		float boxW = textW + 2f * pad;
+		float boxH = lines.size() * lineHeight + 2f * pad;
+		float x = mouseX + 10f;
+		float y = mouseY + 12f;
+		if (x + boxW > width) {
+			x = mouseX - 10f - boxW;
+		}
+		if (y + boxH > height) {
+			y = mouseY - 12f - boxH;
+		}
+		x = Draw.clamp(x, 0f, Math.max(0f, width - boxW));
+		y = Draw.clamp(y, 0f, Math.max(0f, height - boxH));
+		Draw.roundedBorder(graphics, x, y, boxW, boxH, 6f, 1f, Theme.ACCENT_BORDER, 0xF5081C1A);
+		for (int i = 0; i < lines.size(); i++) {
+			graphics.drawString(font, lines.get(i), Math.round(x + pad),
+					Math.round(y + pad + i * lineHeight), Theme.TEXT, false);
+		}
+	}
+
+	private void resetTooltip() {
+		tooltipModule = null;
+		tooltipHoverStartNanos = 0L;
 	}
 
 	@Override
@@ -887,6 +970,11 @@ public final class XorClientScreen extends Screen {
 				toggle.render(graphics);
 			} else if (widget instanceof Dropdown dropdown) {
 				dropdown.renderButton(graphics, font, mouseX, mouseY);
+			} else if (widget instanceof MultiDropdown multi) {
+				if (entry.setting instanceof MultiSelectSetting multiSetting) {
+					multi.setSelected(multiSetting.getSelected());
+				}
+				multi.renderButton(graphics, font, mouseX, mouseY);
 			} else if (widget instanceof Keybind keybind) {
 				keybind.render(graphics, font, mouseX, mouseY);
 			} else if (widget instanceof Slider slider) {
@@ -915,9 +1003,9 @@ public final class XorClientScreen extends Screen {
 		int button = event.button();
 
 		if (openDropdown != null) {
-			Dropdown dropdown = openDropdown;
-			dropdown.mouseClicked(font, mx, my, button, width, height);
-			if (!dropdown.isOpen()) {
+			Popup popup = openDropdown;
+			popup.mouseClicked(font, mx, my, button, width, height);
+			if (!popup.isOpen()) {
 				openDropdown = null;
 			}
 			return true;
@@ -1033,7 +1121,20 @@ public final class XorClientScreen extends Screen {
 					if (dropdown.isOpen()) {
 						cancelKeybindListening();
 						openDropdown = dropdown;
+						resetTooltip();
 					} else if (openDropdown == dropdown) {
+						openDropdown = null;
+					}
+				}
+			}
+		} else if (widget instanceof MultiDropdown multi) {
+			if (multi.contains(mx, my)) {
+				if (multi.mouseClicked(font, mx, my, button, width, height)) {
+					if (multi.isOpen()) {
+						cancelKeybindListening();
+						openDropdown = multi;
+						resetTooltip();
+					} else if (openDropdown == multi) {
 						openDropdown = null;
 					}
 				}
@@ -1097,6 +1198,7 @@ public final class XorClientScreen extends Screen {
 		double my = event.y();
 		if (scrollbarDragging) {
 			updateScrollbarDrag(my);
+			resetTooltip();
 			return true;
 		}
 		if (draggingSlider != null) {
@@ -1107,10 +1209,12 @@ public final class XorClientScreen extends Screen {
 			double deltaY = my - pressY;
 			if (!draggingList && Math.abs(deltaY) > DRAG_THRESHOLD) {
 				draggingList = true;
+				resetTooltip();
 			}
 			if (draggingList) {
 				float next = Draw.clamp(pressScroll - (float) deltaY, 0f, scrollView.getMaxScroll());
 				scrollView.setScroll(next);
+				resetTooltip();
 				return true;
 			}
 		}
@@ -1129,6 +1233,7 @@ public final class XorClientScreen extends Screen {
 		}
 		float step = Math.max(24f, panelH * 0.095f);
 		scrollView.scrollBy((float) -scrollY * step);
+		resetTooltip();
 		return true;
 	}
 

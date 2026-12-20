@@ -4,7 +4,9 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 
 ## Features
 
-- Responsive in-game menu with a live world background, list and grid module views, live search, and per-module settings.
+- Responsive in-game menu with a live world background, list and grid module views, live search, and per-module settings. Hovering a module card shows its full description as a tooltip.
+- **Combat** tab (alongside **Player** and **Settings**) with combat modules:
+  - **AutoAttack** — automatically attacks when your crosshair is over an enemy. Settings: **Targets** (multi-select: **Players**, **Mobs**, **Animals**), **Attack non entity**, **Use item cooldown**, **Attack mode** (**AttackInput** default or **AttackPacket**), **Shield Breaker**, **Range** (2.0–4.0, default 3.5), and **Keybind**. Range above 3 only extends reach in **AttackPacket** mode.
 - **Settings** tab with a **GUI** module offering three font options (**Minecraft** default, **JetBrains Mono**, and **Roboto Mono**) and a configurable open/close keybind (default **Right Shift**). Font changes apply to the whole interface immediately.
 - **AutoRespawn** — automatically respawns you after death, getting you back into action faster.
 - **NoEntityInteract** — prevents interaction with entities you don't want to click, like armor stands during combat. Modes: Only blocks, Only pickaxe, Ignore sword, Ignore axe.
@@ -12,7 +14,7 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 - **XCarry** — allows you to carry items in your 2x2 crafting grid, expanding inventory space.
 - Every module has a **Keybind** setting that toggles it (the **GUI** module's Keybind opens/closes the GUI instead and never toggles the module).
 - The **GUI** module turns on automatically when the GUI opens and off when it closes, so the selected font always applies while the GUI is open.
-- Config is saved automatically to `config/xorclient.json` (enabled states, modes, and keybinds).
+- Config is saved automatically to `config/xorclient.json` (enabled states, modes, keybinds, numbers, and multi-select targets).
 - Works on desktop and mobile launchers, including PojavLauncher and Zalith.
 
 ## Installation
@@ -30,6 +32,7 @@ The **GUI** module is on while the GUI is open and turns off when the GUI closes
 
 - Left click a module card to toggle it.
 - Right click a module card, or click its sliders button, to open its settings.
+- Settings pages with more rows than fit can be scrolled with the mouse wheel or dragged.
 - Type anywhere to search modules. Backspace deletes.
 - Drag the list or scrollbar (or use the mouse wheel) to scroll.
 

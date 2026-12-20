@@ -19,6 +19,7 @@ public final class Icons {
 			case BACK -> back(graphics, cx, cy, size, color);
 			case SLIDERS -> sliders(graphics, cx, cy, size, color);
 			case CHEVRON_DOWN -> chevronDown(graphics, cx, cy, size, color);
+			case SWORDS -> swords(graphics, cx, cy, size, color);
 		}
 	}
 
@@ -104,6 +105,21 @@ public final class Icons {
 		float thickness = Math.max(1.5f, s * 0.12f);
 		Draw.thickLine(graphics, cx - s * 0.28f, cy - s * 0.13f, cx, cy + s * 0.16f, thickness, color);
 		Draw.thickLine(graphics, cx + s * 0.28f, cy - s * 0.13f, cx, cy + s * 0.16f, thickness, color);
+	}
+
+	private static void swords(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float half = s * 0.40f;
+		float thickness = Math.max(1.5f, s * 0.11f);
+		// Two diagonal blades crossing each other.
+		Draw.thickLine(graphics, cx - half, cy + half, cx + half, cy - half, thickness, color);
+		Draw.thickLine(graphics, cx + half, cy + half, cx - half, cy - half, thickness, color);
+		// Short crossguards near the lower ends of the blades.
+		float guard = s * 0.13f;
+		float guardOffset = half * 0.68f;
+		Draw.thickLine(graphics, cx - guardOffset - guard, cy + guardOffset - guard,
+				cx - guardOffset + guard, cy + guardOffset + guard, thickness, color);
+		Draw.thickLine(graphics, cx + guardOffset - guard, cy + guardOffset + guard,
+				cx + guardOffset + guard, cy + guardOffset - guard, thickness, color);
 	}
 
 	/**

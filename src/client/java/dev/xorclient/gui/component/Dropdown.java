@@ -10,7 +10,7 @@ import dev.xorclient.gui.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
-public final class Dropdown {
+public final class Dropdown implements Popup {
 	private static final float POPUP_PAD = 4f;
 
 	private float x;

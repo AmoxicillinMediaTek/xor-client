@@ -6,9 +6,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -17,6 +20,7 @@ import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.setting.BooleanSetting;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.ModeSetting;
+import dev.xorclient.module.setting.MultiSelectSetting;
 import dev.xorclient.module.setting.NumberSetting;
 import dev.xorclient.module.setting.Setting;
 import net.fabricmc.loader.api.FabricLoader;
@@ -61,10 +65,25 @@ public final class ConfigManager {
 				JsonObject settingsObject = settingsElement.getAsJsonObject();
 				for (Setting setting : module.getSettings()) {
 					JsonElement value = settingsObject.get(setting.getName());
-					if (value == null || !value.isJsonPrimitive()) {
+					if (value == null) {
 						continue;
 					}
 					try {
+						if (setting instanceof MultiSelectSetting multiSetting) {
+							if (value.isJsonArray()) {
+								List<String> names = new ArrayList<>();
+								for (JsonElement element : value.getAsJsonArray()) {
+									if (element != null && element.isJsonPrimitive()) {
+										names.add(element.getAsString());
+									}
+								}
+								multiSetting.setSelectedNames(names);
+							}
+							continue;
+						}
+						if (!value.isJsonPrimitive()) {
+							continue;
+						}
 						if (setting instanceof BooleanSetting booleanSetting) {
 							booleanSetting.setEnabled(value.getAsBoolean());
 						} else if (setting instanceof ModeSetting modeSetting) {
@@ -100,6 +119,14 @@ public final class ConfigManager {
 						settingsObject.addProperty(setting.getName(), keybindSetting.getKeyCode());
 					} else if (setting instanceof NumberSetting numberSetting) {
 						settingsObject.addProperty(setting.getName(), numberSetting.getValue());
+					} else if (setting instanceof MultiSelectSetting multiSetting) {
+						JsonArray array = new JsonArray();
+						for (String option : multiSetting.getOptions()) {
+							if (multiSetting.isSelected(option)) {
+								array.add(option);
+							}
+						}
+						settingsObject.add(setting.getName(), array);
 					}
 				}
 				moduleObject.add("settings", settingsObject);

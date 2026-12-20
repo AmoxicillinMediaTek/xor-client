@@ -108,10 +108,8 @@ public final class ModuleManager {
 	}
 
 	public void onClientTick(Minecraft client) {
-		if (client.player != null && client.level != null) {
-			for (Module module : modules) {
-				module.onTick(client);
-			}
+		for (Module module : modules) {
+			module.onTick(client);
 		}
 		for (Module module : modules) {
 			KeybindSetting keybind = module.getKeybindSetting();
