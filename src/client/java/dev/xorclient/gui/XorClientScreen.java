@@ -1224,6 +1224,7 @@ public final class XorClientScreen extends Screen {
 	@Override
 	public void removed() {
 		Theme.removeFontChangeListener(fontListener);
+		manager.setGuiModuleOpenState(false);
 		super.removed();
 	}
 

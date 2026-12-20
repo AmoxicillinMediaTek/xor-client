@@ -60,6 +60,15 @@ public final class ModuleManager {
 		return result;
 	}
 
+	public boolean isEnabled(Class<? extends Module> moduleType) {
+		for (Module module : modules) {
+			if (moduleType.isInstance(module)) {
+				return module.isEnabled();
+			}
+		}
+		return false;
+	}
+
 	public List<ModuleTab> getTabs() {
 		Set<ModuleTab> tabs = new LinkedHashSet<>();
 		for (Module module : modules) {
@@ -90,6 +99,14 @@ public final class ModuleManager {
 		guiKeyDown = true;
 	}
 
+	public void setGuiModuleOpenState(boolean open) {
+		if (guiModule == null) {
+			return;
+		}
+		guiModule.setEnabledQuietly(open);
+		guiModule.applyFont();
+	}
+
 	public void onClientTick(Minecraft client) {
 		if (client.player != null && client.level != null) {
 			for (Module module : modules) {
@@ -112,6 +129,7 @@ public final class ModuleManager {
 		int guiKey = getGuiKeyCode();
 		boolean guiDown = InputConstants.isKeyDown(client.getWindow(), guiKey);
 		if (guiDown && !guiKeyDown && client.screen == null && client.player != null && client.level != null) {
+			setGuiModuleOpenState(true);
 			client.setScreen(new XorClientScreen(this));
 		}
 		guiKeyDown = guiDown;

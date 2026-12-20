@@ -8,6 +8,10 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 - **Settings** tab with a **GUI** module offering three font options (**Minecraft** default, **JetBrains Mono**, and **Roboto Mono**) and a configurable open/close keybind (default **Right Shift**). Font changes apply to the whole interface immediately.
 - **AutoRespawn** — automatically respawns you after death, getting you back into action faster.
 - **NoEntityInteract** — prevents interaction with entities you don't want to click, like armor stands during combat. Modes: Only blocks, Only pickaxe, Ignore sword, Ignore axe.
+- **NoRotate** — prevents the server from forcing your view rotation.
+- **XCarry** — allows you to carry items in your 2x2 crafting grid, expanding inventory space.
+- Every module has a **Keybind** setting that toggles it (the **GUI** module's Keybind opens/closes the GUI instead and never toggles the module).
+- The **GUI** module turns on automatically when the GUI opens and off when it closes, so the selected font always applies while the GUI is open.
 - Config is saved automatically to `config/xorclient.json` (enabled states, modes, and keybinds).
 - Works on desktop and mobile launchers, including PojavLauncher and Zalith.
 
@@ -22,7 +26,7 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 
 Press **Right Shift** while in a world to open the GUI. **Right Shift** or **Escape** closes it. Right Shift is the default key; change it in **Settings > GUI > Keybind** (press Escape while binding to reset it to Right Shift).
 
-Turning the **GUI** module off closes the GUI right away, and the configured key still reopens it while the module is off.
+The **GUI** module is on while the GUI is open and turns off when the GUI closes. Turning the **GUI** module off while the GUI is open closes it right away, and the configured open/close key still works regardless of the module state; opening the GUI again turns the module back on. Close the GUI by pressing **Right Shift**, **Escape**, or by opening another screen.
 
 - Left click a module card to toggle it.
 - Right click a module card, or click its sliders button, to open its settings.

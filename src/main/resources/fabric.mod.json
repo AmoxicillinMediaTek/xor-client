@@ -9,6 +9,12 @@
 	],
 	"license": "MIT",
 	"environment": "client",
+	"mixins": [
+		{
+			"config": "xorclient.mixins.json",
+			"environment": "client"
+		}
+	],
 	"entrypoints": {
 		"client": [
 			"dev.xorclient.XorClientClient"

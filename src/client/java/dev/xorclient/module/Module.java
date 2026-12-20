@@ -9,6 +9,8 @@ import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.Setting;
 import net.minecraft.client.Minecraft;
 
+// Every module must have a "Keybind" KeybindSetting that toggles it.
+// The GUI module is the exception: its Keybind opens/closes the GUI and never toggles the module.
 public abstract class Module {
 	private final String name;
 	private final String description;
@@ -63,6 +65,13 @@ public abstract class Module {
 			onDisable();
 		}
 		notifyChanged();
+	}
+
+	/**
+	 * Changes only the enabled flag, without callbacks, re-layout, screen changes, or config saves.
+	 */
+	public void setEnabledQuietly(boolean enabled) {
+		this.enabled = enabled;
 	}
 
 	public void toggle() {

@@ -2,6 +2,7 @@ package dev.xorclient.module.impl;
 
 import dev.xorclient.module.Module;
 import dev.xorclient.module.ModuleTab;
+import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.ModeSetting;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.tags.ItemTags;
@@ -23,6 +24,7 @@ public final class NoEntityInteract extends Module {
 				ModuleTab.PLAYER);
 		this.mode = addSetting(new ModeSetting("Mode", MODE_ONLY_BLOCKS,
 				MODE_ONLY_BLOCKS, MODE_ONLY_PICKAXE, MODE_IGNORE_SWORD, MODE_IGNORE_AXE));
+		addSetting(new KeybindSetting("Keybind", KeybindSetting.NONE));
 		UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
 			if (!isEnabled() || !world.isClientSide() || player.isSpectator()) {
 				return InteractionResult.PASS;

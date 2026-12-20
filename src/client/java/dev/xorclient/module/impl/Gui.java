@@ -20,11 +20,14 @@ public final class Gui extends Module {
 		this.font = addSetting(new ModeSetting("Font", Theme.FONT_MINECRAFT,
 				Theme.FONT_MINECRAFT, Theme.FONT_JETBRAINS_MONO, Theme.FONT_ROBOTO_MONO));
 		this.keybind = addSetting(new KeybindSetting("Keybind", InputConstants.KEY_RSHIFT, false, false));
-		setEnabled(true);
 	}
 
 	public int getKeyCode() {
 		return keybind.getKeyCode();
+	}
+
+	public void applyFont() {
+		Theme.setGuiFont(isEnabled() ? font.getMode() : Theme.FONT_MINECRAFT);
 	}
 
 	@Override
@@ -41,7 +44,7 @@ public final class Gui extends Module {
 
 	@Override
 	public void notifyChanged() {
-		Theme.setGuiFont(isEnabled() ? font.getMode() : Theme.FONT_MINECRAFT);
+		applyFont();
 		super.notifyChanged();
 	}
 }
