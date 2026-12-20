@@ -163,7 +163,7 @@ public final class XorClientScreen extends Screen {
 		MainEntry(Module module, Toggle toggle) {
 			this.module = module;
 			this.toggle = toggle;
-			this.iconTile = new IconTile(module.getTab().getIcon(), Theme.ICON_TILE_BG, Theme.ICON_TILE_BORDER,
+			this.iconTile = new IconTile(module.getIcon(), Theme.ICON_TILE_BG, Theme.ICON_TILE_BORDER,
 					Theme.ICON_LIGHT);
 			this.iconTile.setIconScale(0.52f);
 		}

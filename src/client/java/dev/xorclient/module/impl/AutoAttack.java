@@ -43,6 +43,7 @@ public final class AutoAttack extends Module {
 	private final MultiSelectSetting targets;
 	private final BooleanSetting attackNonEntity;
 	private final BooleanSetting useItemCooldown;
+	private final BooleanSetting smartCrit;
 	private final ModeSetting attackMode;
 	private final BooleanSetting shieldBreaker;
 	private final NumberSetting range;
@@ -59,6 +60,7 @@ public final class AutoAttack extends Module {
 				TARGET_PLAYERS, TARGET_MOBS, TARGET_ANIMALS));
 		this.attackNonEntity = addSetting(new BooleanSetting("Attack non entity", false));
 		this.useItemCooldown = addSetting(new BooleanSetting("Use item cooldown", true));
+		this.smartCrit = addSetting(new BooleanSetting("Smart Crit", false));
 		this.attackMode = addSetting(new ModeSetting("Attack mode", MODE_ATTACK_INPUT,
 				MODE_ATTACK_PACKET, MODE_ATTACK_INPUT));
 		this.shieldBreaker = addSetting(new BooleanSetting("Shield Breaker", false));
@@ -132,11 +134,23 @@ public final class AutoAttack extends Module {
 			restoreShieldBreakerSlot(player);
 		}
 
+		if (smartCrit.isEnabled()) {
+			// A smart crit always needs a fully charged attack.
+			if (player.getAttackStrengthScale(0.5f) < 1.0f) {
+				return;
+			}
+			// Wait while the player is still rising in the air.
+			if (!player.onGround() && !player.onClimbable() && !player.isInWater()
+					&& player.getDeltaMovement().y >= 0.0) {
+				return;
+			}
+		}
 		if (shieldBreaking) {
 			attack(client, player, target);
 			return;
 		}
-		if (useItemCooldown.isEnabled() && player.getAttackStrengthScale(0.0f) < 1.0f) {
+		if (!smartCrit.isEnabled() && useItemCooldown.isEnabled()
+				&& player.getAttackStrengthScale(0.0f) < 1.0f) {
 			return;
 		}
 		attack(client, player, target);
@@ -249,5 +263,12 @@ public final class AutoAttack extends Module {
 			KeyMapping.set(InputConstants.Type.MOUSE.getOrCreate(0), false);
 			releaseAttackButton = false;
 		}
+	}
+
+	/**
+	 * True while the shield breaker holds a swapped hotbar slot for the axe.
+	 */
+	public boolean isShieldBreakSwapActive() {
+		return selectedSlotBeforeShieldBreak != -1;
 	}
 }

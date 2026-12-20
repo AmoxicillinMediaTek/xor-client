@@ -9,5 +9,7 @@ public enum Icon {
 	BACK,
 	SLIDERS,
 	CHEVRON_DOWN,
-	SWORDS
+	SWORDS,
+	MACE,
+	SPEAR
 }

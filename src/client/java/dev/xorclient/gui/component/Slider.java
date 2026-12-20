@@ -108,7 +108,24 @@ public final class Slider {
 	}
 
 	private String formatValue() {
-		return String.format(Locale.ROOT, "%.1f", value);
+		return String.format(Locale.ROOT, "%." + decimals() + "f", value);
+	}
+
+	/**
+	 * Number of decimals needed to show the step, so whole steps are shown as integers.
+	 */
+	private int decimals() {
+		if (step <= 0.0) {
+			return 1;
+		}
+		double scaled = step;
+		for (int i = 0; i < 4; i++) {
+			if (Math.abs(scaled - Math.rint(scaled)) < 1.0E-6) {
+				return i;
+			}
+			scaled *= 10.0;
+		}
+		return 4;
 	}
 
 	public void render(GuiGraphics graphics, Font font, double mouseX, double mouseY) {

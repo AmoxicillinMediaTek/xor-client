@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
+import dev.xorclient.gui.Icon;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.Setting;
 import net.minecraft.client.Minecraft;
@@ -16,11 +17,11 @@ public abstract class Module {
 	private final String description;
 	private final ModuleTab tab;
 	private final List<Setting> settings = new ArrayList<>();
+	private List<KeybindSetting> keybindSettings;
 	private boolean enabled;
 	private ModuleManager manager;
 	private Consumer<Module> changeListener = module -> {
 	};
-	boolean keybindDown;
 
 	protected Module(String name, String description, ModuleTab tab) {
 		this.name = name;
@@ -44,6 +45,13 @@ public abstract class Module {
 
 	public ModuleTab getTab() {
 		return tab;
+	}
+
+	/**
+	 * Icon shown on the module card. Defaults to the icon of the tab the module lives in.
+	 */
+	public Icon getIcon() {
+		return tab.getIcon();
 	}
 
 	public List<Setting> getSettings() {
@@ -88,12 +96,32 @@ public abstract class Module {
 	}
 
 	public KeybindSetting getKeybindSetting() {
+		KeybindSetting fallback = null;
 		for (Setting setting : settings) {
 			if (setting instanceof KeybindSetting keybind) {
-				return keybind;
+				if ("Keybind".equals(keybind.getName())) {
+					return keybind;
+				}
+				fallback = keybind;
 			}
 		}
-		return null;
+		return fallback;
+	}
+
+	/**
+	 * Every keybind of this module, including extra ones that do not toggle the module.
+	 */
+	public List<KeybindSetting> getKeybindSettings() {
+		if (keybindSettings == null) {
+			List<KeybindSetting> result = new ArrayList<>();
+			for (Setting setting : settings) {
+				if (setting instanceof KeybindSetting keybind) {
+					result.add(keybind);
+				}
+			}
+			keybindSettings = Collections.unmodifiableList(result);
+		}
+		return keybindSettings;
 	}
 
 	public void setChangeListener(Consumer<Module> changeListener) {

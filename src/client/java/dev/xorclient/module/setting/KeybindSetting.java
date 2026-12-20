@@ -10,6 +10,8 @@ public final class KeybindSetting extends Setting {
 	private final boolean allowNone;
 	private final boolean togglesModule;
 	private int keyCode;
+	private Runnable onPress;
+	private boolean down;
 
 	public KeybindSetting(String name) {
 		this(name, NONE);
@@ -64,5 +66,25 @@ public final class KeybindSetting extends Setting {
 			this.keyCode = normalized;
 			onChange();
 		}
+	}
+
+	/**
+	 * Optional action run when this keybind is pressed. Only used by keybinds that do not
+	 * toggle their module, so a module can bind an extra key to a custom action.
+	 */
+	public Runnable getOnPress() {
+		return onPress;
+	}
+
+	public void setOnPress(Runnable onPress) {
+		this.onPress = onPress;
+	}
+
+	public boolean isDown() {
+		return down;
+	}
+
+	public void setDown(boolean down) {
+		this.down = down;
 	}
 }

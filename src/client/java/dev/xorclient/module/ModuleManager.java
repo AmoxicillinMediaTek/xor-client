@@ -69,6 +69,15 @@ public final class ModuleManager {
 		return false;
 	}
 
+	public <T extends Module> T getModule(Class<T> moduleType) {
+		for (Module module : modules) {
+			if (moduleType.isInstance(module)) {
+				return moduleType.cast(module);
+			}
+		}
+		return null;
+	}
+
 	public List<ModuleTab> getTabs() {
 		Set<ModuleTab> tabs = new LinkedHashSet<>();
 		for (Module module : modules) {
@@ -112,16 +121,21 @@ public final class ModuleManager {
 			module.onTick(client);
 		}
 		for (Module module : modules) {
-			KeybindSetting keybind = module.getKeybindSetting();
-			if (keybind == null || keybind.getKeyCode() < 0 || !keybind.togglesModule()) {
-				module.keybindDown = false;
-				continue;
+			for (KeybindSetting keybind : module.getKeybindSettings()) {
+				if (keybind.getKeyCode() < 0) {
+					keybind.setDown(false);
+					continue;
+				}
+				boolean down = InputConstants.isKeyDown(client.getWindow(), keybind.getKeyCode());
+				if (down && !keybind.isDown() && client.screen == null) {
+					if (keybind.togglesModule()) {
+						module.toggle();
+					} else if (keybind.getOnPress() != null && module.isEnabled()) {
+						keybind.getOnPress().run();
+					}
+				}
+				keybind.setDown(down);
 			}
-			boolean down = InputConstants.isKeyDown(client.getWindow(), keybind.getKeyCode());
-			if (down && !module.keybindDown && client.screen == null) {
-				module.toggle();
-			}
-			module.keybindDown = down;
 		}
 
 		int guiKey = getGuiKeyCode();

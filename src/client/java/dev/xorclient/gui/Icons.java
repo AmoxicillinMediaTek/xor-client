@@ -20,6 +20,8 @@ public final class Icons {
 			case SLIDERS -> sliders(graphics, cx, cy, size, color);
 			case CHEVRON_DOWN -> chevronDown(graphics, cx, cy, size, color);
 			case SWORDS -> swords(graphics, cx, cy, size, color);
+			case MACE -> mace(graphics, cx, cy, size, color);
+			case SPEAR -> spear(graphics, cx, cy, size, color);
 		}
 	}
 
@@ -120,6 +122,27 @@ public final class Icons {
 				cx - guardOffset + guard, cy + guardOffset + guard, thickness, color);
 		Draw.thickLine(graphics, cx + guardOffset - guard, cy + guardOffset + guard,
 				cx + guardOffset + guard, cy + guardOffset - guard, thickness, color);
+	}
+
+	/**
+	 * A mace: a thin diagonal handle with a small square head.
+	 */
+	private static void mace(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float handle = Math.max(1.5f, s * 0.11f);
+		Draw.thickLine(graphics, cx - s * 0.32f, cy + s * 0.34f, cx + s * 0.06f, cy - s * 0.04f, handle, color);
+		float head = s * 0.30f;
+		Draw.roundedRect(graphics, cx + s * 0.01f, cy - s * 0.35f, head, head, s * 0.05f, color);
+	}
+
+	/**
+	 * A spear: a thin diagonal shaft with a small pointed head.
+	 */
+	private static void spear(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float shaft = Math.max(1.4f, s * 0.09f);
+		Draw.thickLine(graphics, cx - s * 0.32f, cy + s * 0.34f, cx + s * 0.17f, cy - s * 0.15f, shaft, color);
+		float tip = Math.max(1.3f, s * 0.10f);
+		Draw.thickLine(graphics, cx + s * 0.17f, cy - s * 0.15f, cx + s * 0.01f, cy - s * 0.21f, tip, color);
+		Draw.thickLine(graphics, cx + s * 0.17f, cy - s * 0.15f, cx + s * 0.21f, cy + s * 0.01f, tip, color);
 	}
 
 	/**
