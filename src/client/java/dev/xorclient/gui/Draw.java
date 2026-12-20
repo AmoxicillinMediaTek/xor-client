@@ -1,9 +1,7 @@
 package dev.xorclient.gui;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 
 /**
  * Lightweight drawing helpers built only on GuiGraphics.fill and text rendering.
@@ -246,25 +244,27 @@ public final class Draw {
 		}
 	}
 
-	public static int textWidth(Font font, String text, boolean bold) {
-		if (text.isEmpty()) {
-			return 0;
-		}
-		if (bold) {
-			return font.width(Component.literal(text).withStyle(ChatFormatting.BOLD));
-		}
-		return font.width(text);
+	public static void enableScissor(GuiGraphics graphics, float x, float y, float w, float h) {
+		graphics.enableScissor((int) Math.floor(x), (int) Math.floor(y), (int) Math.ceil(x + w),
+				(int) Math.ceil(y + h));
 	}
 
-	public static String truncate(Font font, String text, float maxWidth, boolean bold) {
-		if (text.isEmpty()) {
+	public static int textWidth(Font font, String text) {
+		if (text == null || text.isEmpty()) {
+			return 0;
+		}
+		return font.width(Theme.text(text));
+	}
+
+	public static String truncate(Font font, String text, float maxWidth) {
+		if (text == null || text.isEmpty()) {
 			return "";
 		}
-		if (textWidth(font, text, bold) <= maxWidth) {
+		if (textWidth(font, text) <= maxWidth) {
 			return text;
 		}
 		String ellipsis = "...";
-		int ellipsisWidth = textWidth(font, ellipsis, bold);
+		int ellipsisWidth = textWidth(font, ellipsis);
 		if (maxWidth <= ellipsisWidth) {
 			return ellipsis;
 		}
@@ -272,7 +272,7 @@ public final class Draw {
 		int high = text.length();
 		while (low < high) {
 			int mid = (low + high + 1) >>> 1;
-			if (textWidth(font, text.substring(0, mid), bold) + ellipsisWidth <= maxWidth) {
+			if (textWidth(font, text.substring(0, mid)) + ellipsisWidth <= maxWidth) {
 				low = mid;
 			} else {
 				high = mid - 1;
@@ -285,36 +285,30 @@ public final class Draw {
 		return text.substring(0, end) + ellipsis;
 	}
 
-	public static void text(GuiGraphics graphics, Font font, String text, float x, float y, int color, boolean bold) {
-		if (text.isEmpty()) {
+	public static void text(GuiGraphics graphics, Font font, String text, float x, float y, int color) {
+		if (text == null || text.isEmpty()) {
 			return;
 		}
-		if (bold) {
-			graphics.drawString(font, Component.literal(text).withStyle(ChatFormatting.BOLD), Math.round(x),
-					Math.round(y), color, false);
-		} else {
-			graphics.drawString(font, text, Math.round(x), Math.round(y), color, false);
-		}
+		graphics.drawString(font, Theme.text(text), Math.round(x), Math.round(y), color, false);
 	}
 
 	public static void textTruncated(GuiGraphics graphics, Font font, String text, float x, float y, float maxWidth,
-			int color, boolean bold) {
-		text(graphics, font, truncate(font, text, maxWidth, bold), x, y, color, bold);
+			int color) {
+		text(graphics, font, truncate(font, text, maxWidth), x, y, color);
 	}
 
-	public static void centered(GuiGraphics graphics, Font font, String text, float centerX, float y, int color,
-			boolean bold) {
-		if (text.isEmpty()) {
+	public static void centered(GuiGraphics graphics, Font font, String text, float centerX, float y, int color) {
+		if (text == null || text.isEmpty()) {
 			return;
 		}
-		int width = textWidth(font, text, bold);
-		text(graphics, font, text, centerX - width / 2f, y, color, bold);
+		int width = textWidth(font, text);
+		text(graphics, font, text, centerX - width / 2f, y, color);
 	}
 
 	public static void centeredTruncated(GuiGraphics graphics, Font font, String text, float centerX, float y,
-			float maxWidth, int color, boolean bold) {
-		String shown = truncate(font, text, maxWidth, bold);
-		int width = textWidth(font, shown, bold);
-		text(graphics, font, shown, centerX - width / 2f, y, color, bold);
+			float maxWidth, int color) {
+		String shown = truncate(font, text, maxWidth);
+		int width = textWidth(font, shown);
+		text(graphics, font, shown, centerX - width / 2f, y, color);
 	}
 }

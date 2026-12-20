@@ -1,11 +1,23 @@
 package dev.xorclient.gui;
 
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+
 /**
- * Central color palette for every XOR Client component.
+ * Central color palette, GUI font and layout helpers for every XOR Client component.
  */
 public final class Theme {
 	private Theme() {
 	}
+
+	public static final float FONT_SIZE = 7.0f;
+	public static final float PAD = 4.0f;
+
+	private static final FontDescription GUI_FONT = new FontDescription.Resource(
+			Identifier.fromNamespaceAndPath("xorclient", "jetbrains"));
 
 	public static final int ACCENT = 0xFF34D399;
 	public static final int ACCENT_SOFT = 0x2E34D399;
@@ -51,4 +63,44 @@ public final class Theme {
 	public static final int KNOB_ON = 0xFFFFFFFF;
 
 	public static final int SCROLLBAR = 0x59FFFFFF;
+
+	/**
+	 * All GUI text must be built through this helper so it uses the bundled
+	 * JetBrains Mono Bold font (with the vanilla fallback declared in jetbrains.json).
+	 */
+	public static Component text(String value) {
+		return Component.literal(value == null ? "" : value).setStyle(Style.EMPTY.withFont(GUI_FONT));
+	}
+
+	/**
+	 * Real line height of the GUI font. JetBrains Mono's ascender + descender is
+	 * 1.32 em, which is 9.24 px at size 7; round up so descenders never clip while
+	 * staying close to vanilla's 9 px line box.
+	 */
+	public static int lineHeight(Font font) {
+		int measured = (int) Math.ceil(FONT_SIZE * 1.32f);
+		return Math.max(font.lineHeight, measured);
+	}
+
+	/**
+	 * Minimum comfortable height for a single-line text box.
+	 */
+	public static float textBoxHeight(int lineHeight) {
+		return lineHeight + 2f * PAD;
+	}
+
+	/**
+	 * Module card / grid card / settings row height rule:
+	 * max(9% of panel height, 2 * lineHeight + 3 * pad).
+	 */
+	public static float cardHeight(float panelH, int lineHeight) {
+		return Math.max(panelH * 0.09f, 2f * lineHeight + 3f * PAD);
+	}
+
+	/**
+	 * Centered single-line label position: y + (h - lineHeight) / 2.
+	 */
+	public static float centeredTextY(float boxY, float boxH, int lineHeight) {
+		return boxY + (boxH - lineHeight) / 2f;
+	}
 }

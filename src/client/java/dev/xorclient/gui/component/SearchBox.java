@@ -73,14 +73,15 @@ public final class SearchBox {
 
 		float textX = x + pad + iconSize + h * 0.14f;
 		float maxWidth = Math.max(4f, x + w - pad - textX);
-		float textY = y + (h - font.lineHeight) / 2f;
+		int lineHeight = Theme.lineHeight(font);
+		float textY = Theme.centeredTextY(y, h, lineHeight);
 		if (query.isEmpty()) {
-			Draw.textTruncated(graphics, font, "Search...", textX, textY, maxWidth, Theme.TEXT_MUTED, false);
+			Draw.textTruncated(graphics, font, "Search...", textX, textY, maxWidth, Theme.TEXT_MUTED);
 		} else {
-			String shown = Draw.truncate(font, query, maxWidth, false);
-			Draw.text(graphics, font, shown, textX, textY, Theme.TEXT, false);
+			String shown = Draw.truncate(font, query, maxWidth);
+			Draw.text(graphics, font, shown, textX, textY, Theme.TEXT);
 			if ((System.currentTimeMillis() / 530L) % 2L == 0L) {
-				float caretX = textX + Draw.textWidth(font, shown, false) + 1f;
+				float caretX = textX + Draw.textWidth(font, shown) + 1f;
 				if (caretX <= x + w - pad + 2f) {
 					int top = Math.round(y + h * 0.26f);
 					int bottom = Math.round(y + h * 0.74f);

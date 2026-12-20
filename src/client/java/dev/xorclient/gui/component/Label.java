@@ -1,20 +1,17 @@
 package dev.xorclient.gui.component;
 
 import dev.xorclient.gui.Draw;
-import net.minecraft.ChatFormatting;
+import dev.xorclient.gui.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 
 public final class Label {
 	private String text;
 	private int color;
-	private boolean bold;
 
-	public Label(String text, int color, boolean bold) {
+	public Label(String text, int color) {
 		this.text = text;
 		this.color = color;
-		this.bold = bold;
 	}
 
 	public String getText() {
@@ -33,36 +30,28 @@ public final class Label {
 		this.color = color;
 	}
 
-	public boolean isBold() {
-		return bold;
-	}
-
-	public void setBold(boolean bold) {
-		this.bold = bold;
-	}
-
 	public float width(Font font) {
-		return Draw.textWidth(font, text, bold);
+		return Draw.textWidth(font, text);
 	}
 
 	public float height(Font font) {
-		return font.lineHeight;
+		return Theme.lineHeight(font);
 	}
 
 	public void render(GuiGraphics graphics, Font font, float x, float y) {
-		Draw.text(graphics, font, text, x, y, color, bold);
+		Draw.text(graphics, font, text, x, y, color);
 	}
 
 	public void renderTruncated(GuiGraphics graphics, Font font, float x, float y, float maxWidth) {
-		Draw.textTruncated(graphics, font, text, x, y, maxWidth, color, bold);
+		Draw.textTruncated(graphics, font, text, x, y, maxWidth, color);
 	}
 
 	public void renderCentered(GuiGraphics graphics, Font font, float centerX, float y) {
-		Draw.centered(graphics, font, text, centerX, y, color, bold);
+		Draw.centered(graphics, font, text, centerX, y, color);
 	}
 
 	public void renderCenteredTruncated(GuiGraphics graphics, Font font, float centerX, float y, float maxWidth) {
-		Draw.centeredTruncated(graphics, font, text, centerX, y, maxWidth, color, bold);
+		Draw.centeredTruncated(graphics, font, text, centerX, y, maxWidth, color);
 	}
 
 	public void renderScaled(GuiGraphics graphics, Font font, float x, float y, float scale) {
@@ -70,11 +59,7 @@ public final class Label {
 		try {
 			graphics.pose().translate(x, y);
 			graphics.pose().scale(scale, scale);
-			if (bold) {
-				graphics.drawString(font, Component.literal(text).withStyle(ChatFormatting.BOLD), 0, 0, color, false);
-			} else {
-				graphics.drawString(font, text, 0, 0, color, false);
-			}
+			graphics.drawString(font, Theme.text(text), 0, 0, color, false);
 		} finally {
 			graphics.pose().popMatrix();
 		}

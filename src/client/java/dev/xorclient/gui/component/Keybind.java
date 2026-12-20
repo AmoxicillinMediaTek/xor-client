@@ -90,7 +90,8 @@ public final class Keybind {
 		int borderColor = listening ? Theme.ACCENT : (hovered ? Theme.CARD_BORDER_HOVER : Theme.FIELD_BORDER);
 		Draw.roundedBorder(graphics, x, y, w, h, 6f, 1f, borderColor, fillColor);
 		String label = listening ? "Press a key..." : keyName(keyCode);
-		Draw.centeredTruncated(graphics, font, label, x + w / 2f, y + (h - font.lineHeight) / 2f, w - 12f,
-				listening ? Theme.ACCENT : Theme.TEXT, listening);
+		int lineHeight = Theme.lineHeight(font);
+		Draw.centeredTruncated(graphics, font, label, x + w / 2f, Theme.centeredTextY(y, h, lineHeight), w - 12f,
+				listening ? Theme.ACCENT : Theme.TEXT);
 	}
 }

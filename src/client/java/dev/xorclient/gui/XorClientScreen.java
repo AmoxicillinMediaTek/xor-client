@@ -36,7 +36,7 @@ import net.minecraft.network.chat.Component;
 
 public final class XorClientScreen extends Screen {
 	private static final double DRAG_THRESHOLD = 4.0;
-	private static final String FOOTER_TEXT = "Left click toggle \u00B7 Right click settings \u00B7 Type to search";
+	private static final float TITLE_MAX_SCALE = 1.45f;
 
 	private final ModuleManager manager;
 	private ModuleTab activeTab;
@@ -84,7 +84,8 @@ public final class XorClientScreen extends Screen {
 	private float headerToggleH;
 	private float dividerY;
 	private float sectionY;
-	private float footerY;
+	private float sectionH;
+	private int lineHeight = 10;
 
 	// Components
 	private final List<Tab> tabs = new ArrayList<>();
@@ -140,6 +141,10 @@ public final class XorClientScreen extends Screen {
 		float iconX;
 		float iconY;
 		float iconSize;
+		float textX;
+		float textMaxW;
+		float nameY;
+		float descY;
 
 		MainEntry(Module module, Toggle toggle) {
 			this.module = module;
@@ -211,6 +216,7 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private void computeLayout() {
+		lineHeight = Theme.lineHeight(font);
 		float t = Draw.clamp((width - 360f) / (1100f - 360f), 0f, 1f);
 		float widthPercent = Draw.lerp(0.94f, 0.60f, t);
 		panelW = width * widthPercent;
@@ -224,25 +230,25 @@ public final class XorClientScreen extends Screen {
 		sidebarCenterX = sidebarX + sidebarW / 2f;
 		iconOnly = sidebarW < 92f;
 
-		float sidePad = Draw.clamp(sidebarW * 0.10f, 8f, 18f);
 		float contentPad = Draw.clamp(panelW * 0.022f, 12f, 28f);
 		contentX = panelX + sidebarW + contentPad;
 		contentRight = panelX + panelW - contentPad;
 		contentW = Math.max(40f, contentRight - contentX);
 		contentTop = panelY + panelH * 0.052f;
 		contentBottom = panelY + panelH - panelH * 0.045f;
+		float headerTextMin = lineHeight * TITLE_MAX_SCALE + 2f + lineHeight + 2f * Theme.PAD;
 		headerTile = Draw.clamp(panelH * 0.074f, 30f, 46f);
-		headerTile = Math.min(headerTile, contentW * 0.20f);
+		headerTile = Math.min(headerTile, Math.max(26f, contentW * 0.16f));
+		headerTile = Math.max(headerTile, headerTextMin);
 
 		logoSize = Draw.clamp(Math.min(sidebarW, panelH) * 0.13f, 20f, 34f);
 		logoCenterY = panelY + panelH * 0.050f + logoSize * 0.5f + 2f;
 		titleY = logoCenterY + logoSize * 0.5f + Draw.clamp(panelH * 0.014f, 6f, 10f);
-		tabHeight = panelH * 0.065f;
+		tabHeight = Math.max(panelH * 0.065f, Theme.textBoxHeight(lineHeight));
 		tabGap = panelH * 0.018f;
-		tabStartY = titleY + font.lineHeight + Draw.clamp(panelH * 0.050f, 14f, 24f);
+		tabStartY = titleY + lineHeight + Draw.clamp(panelH * 0.050f, 14f, 24f);
 
-		headerTile = Math.min(headerTile, Math.max(26f, contentW * 0.16f));
-		searchH = Draw.clamp(headerTile * 0.72f, 24f, 32f);
+		searchH = Math.max(Draw.clamp(headerTile * 0.72f, 24f, 32f), Theme.textBoxHeight(lineHeight));
 		searchW = Draw.clamp(contentW * 0.27f, 74f, 220f);
 		searchW = Math.min(searchW, Math.max(72f, contentW * 0.36f));
 		searchX = contentRight - searchW;
@@ -254,7 +260,7 @@ public final class XorClientScreen extends Screen {
 		float btnGap = 2f;
 		pillW = pillPad * 2f + innerBtn * 2f + btnGap;
 		pillX = searchX - Draw.clamp(contentW * 0.012f, 4f, 10f) - pillW;
-		pillY = searchY;
+		pillY = contentTop + (headerTile - pillH) / 2f;
 
 		listViewButton.setBounds(pillX + pillPad, pillY + 2f, innerBtn, innerBtn);
 		gridViewButton.setBounds(pillX + pillPad + innerBtn + btnGap, pillY + 2f, innerBtn, innerBtn);
@@ -269,19 +275,19 @@ public final class XorClientScreen extends Screen {
 		backButton.setRadius(headerTile * 0.28f);
 		backButton.setIcon(Icon.BACK, Theme.TEXT, headerTile * 0.52f);
 
-		headerToggleH = Draw.clamp(headerTile * 0.48f, 16f, 22f);
+		headerToggleH = Math.max(Draw.clamp(headerTile * 0.48f, 18f, 24f), lineHeight);
 		headerToggleW = headerToggleH * 1.9f;
 		headerToggleX = contentRight - headerToggleW;
 		headerToggleY = contentTop + (headerTile - headerToggleH) / 2f;
 
-		float headerBottom = contentTop + Math.max(headerTile, backSize);
+		float headerBottom = contentTop + headerTile;
 		dividerY = headerBottom + panelH * 0.028f;
-		sectionY = dividerY + panelH * 0.026f;
-		float listTop = sectionY + font.lineHeight + panelH * 0.024f;
+		sectionH = Theme.textBoxHeight(lineHeight);
+		sectionY = dividerY + Math.max(4f, panelH * 0.020f);
+		float listTop = sectionY + sectionH + Math.max(4f, panelH * 0.020f);
 		float listBottom = contentBottom;
 		scrollView.setBounds(contentX, listTop, contentW, Math.max(12f, listBottom - listTop));
 		contentDivider.setBounds(contentX, dividerY, contentW);
-		footerY = panelY + panelH + Draw.clamp(height * 0.016f, 6f, 13f);
 	}
 
 	private void styleViewButton(Button button, Icon icon, float size, boolean grid) {
@@ -336,7 +342,7 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private float rowGap() {
-		return panelH * 0.016f;
+		return Math.max(Theme.PAD, panelH * 0.016f);
 	}
 
 	private List<Module> filteredModules() {
@@ -360,7 +366,7 @@ public final class XorClientScreen extends Screen {
 		List<Module> visible = filteredModules();
 		int count = visible.size();
 		float gap = rowGap();
-		float cardH = gridView ? panelH * 0.125f : panelH * 0.092f;
+		float cardH = Theme.cardHeight(panelH, lineHeight);
 		int rows = gridView ? (count + 1) / 2 : count;
 		float contentHeight = rows <= 0 ? 0f : rows * cardH + (rows - 1) * gap;
 		scrollView.setContentHeight(contentHeight);
@@ -387,62 +393,48 @@ public final class XorClientScreen extends Screen {
 			MainEntry entry = new MainEntry(module, toggleFor(module));
 			entry.card.setBounds(x, y, cardW, cardH);
 			entry.card.setRadius(8f);
-			if (gridView) {
-				layoutGridEntry(entry);
-			} else {
-				layoutListEntry(entry);
-			}
+			layoutMainEntry(entry);
 			mainEntries.add(entry);
 		}
 	}
 
-	private void layoutListEntry(MainEntry entry) {
+	private void layoutMainEntry(MainEntry entry) {
 		float x = entry.card.getX();
 		float y = entry.card.getY();
 		float w = entry.card.getWidth();
 		float h = entry.card.getHeight();
-		float pad = Math.min(h * 0.18f, 14f);
-		float iconSize = h * 0.60f;
-		entry.iconSize = iconSize;
+		float pad = Theme.PAD;
+		float gap = Theme.PAD;
+		float control = Math.max(8f, h - 2f * pad);
+		// Keep a usable text column on very narrow grid cards.
+		float maxControlForText = (w - 2f * pad - 3f * gap - 12f) / 3.9f;
+		if (maxControlForText > 8f && control > maxControlForText) {
+			control = maxControlForText;
+		}
+
+		float controlY = y + (h - control) / 2f;
+		entry.iconSize = control;
 		entry.iconX = x + pad;
-		entry.iconY = y + (h - iconSize) / 2f;
-		entry.iconTile.setBounds(entry.iconX, entry.iconY, iconSize, iconSize * 0.28f);
+		entry.iconY = controlY;
+		entry.iconTile.setBounds(entry.iconX, entry.iconY, control, Math.max(2f, control * 0.28f));
 
-		float btnSize = Math.min(h * 0.62f, 30f);
-		entry.settingsW = btnSize;
-		entry.settingsH = btnSize;
-		entry.settingsX = x + w - pad - btnSize;
-		entry.settingsY = y + (h - btnSize) / 2f;
+		entry.settingsW = control;
+		entry.settingsH = control;
+		entry.settingsX = x + w - pad - control;
+		entry.settingsY = controlY;
 
-		float toggleH = Draw.clamp(h * 0.36f, 12f, 18f);
+		float toggleH = control;
 		float toggleW = toggleH * 1.9f;
-		float toggleX = entry.settingsX - Draw.clamp(h * 0.26f, 8f, 14f) - toggleW;
-		entry.toggle.setBounds(toggleX, y + (h - toggleH) / 2f, toggleW, toggleH);
-	}
+		float toggleX = entry.settingsX - gap - toggleW;
+		entry.toggle.setBounds(toggleX, controlY, toggleW, toggleH);
 
-	private void layoutGridEntry(MainEntry entry) {
-		float x = entry.card.getX();
-		float y = entry.card.getY();
-		float w = entry.card.getWidth();
-		float h = entry.card.getHeight();
-		float pad = Math.max(7f, h * 0.15f);
-		float iconSize = h * 0.34f;
-		entry.iconSize = iconSize;
-		entry.iconX = x + pad;
-		entry.iconY = y + pad;
-		entry.iconTile.setBounds(entry.iconX, entry.iconY, iconSize, iconSize * 0.28f);
-
-		float btnSize = Math.max(16f, h * 0.30f);
-		entry.settingsW = btnSize;
-		entry.settingsH = btnSize;
-		entry.settingsX = x + w - pad - btnSize;
-		entry.settingsY = y + h - pad - btnSize;
-
-		float toggleH = Draw.clamp(h * 0.26f, 12f, 16f);
-		float toggleW = toggleH * 1.9f;
-		float toggleX = x + w - pad - toggleW;
-		float toggleY = y + pad + (iconSize - toggleH) / 2f;
-		entry.toggle.setBounds(toggleX, toggleY, toggleW, toggleH);
+		entry.textX = entry.iconX + control + gap;
+		entry.textMaxW = Math.max(0f, toggleX - gap - entry.textX);
+		float lineGap = 2f;
+		float blockH = lineHeight * 2f + lineGap;
+		float blockY = y + (h - blockH) / 2f;
+		entry.nameY = blockY;
+		entry.descY = blockY + lineHeight + lineGap;
 	}
 
 	private void openSettings(Module module) {
@@ -528,7 +520,7 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private float settingCardHeight() {
-		return panelH * 0.095f;
+		return Theme.cardHeight(panelH, lineHeight);
 	}
 
 	private void layoutSettings() {
@@ -559,15 +551,15 @@ public final class XorClientScreen extends Screen {
 		float cardW = entry.card.getWidth();
 		float padX = Draw.clamp(cardH * 0.28f, 10f, 16f);
 		float right = cardX + cardW - padX;
-		float widgetH = Draw.clamp(cardH * 0.54f, 20f, 28f);
+		float widgetH = Math.max(8f, cardH - 2f * Theme.PAD);
 		float widgetY = cardY + (cardH - widgetH) / 2f;
 		entry.widgetLeft = right;
 		Object widget = entry.widget;
 		if (widget instanceof Toggle toggle) {
-			float th = Draw.clamp(cardH * 0.42f, 14f, 20f);
+			float th = widgetH;
 			float tw = th * 1.9f;
 			float tx = right - tw;
-			float ty = cardY + (cardH - th) / 2f;
+			float ty = widgetY;
 			toggle.setBounds(tx, ty, tw, th);
 			entry.widgetLeft = tx;
 		} else if (widget instanceof Dropdown dropdown) {
@@ -689,7 +681,6 @@ public final class XorClientScreen extends Screen {
 		} else {
 			renderMain(graphics, mouseX, mouseY);
 		}
-		renderFooter(graphics);
 		if (openDropdown != null) {
 			openDropdown.renderPopup(graphics, font, mouseX, mouseY, width, height);
 		}
@@ -722,7 +713,7 @@ public final class XorClientScreen extends Screen {
 	private void renderSidebar(GuiGraphics graphics, int mouseX, int mouseY) {
 		Icons.xLogo(graphics, sidebarCenterX, logoCenterY, logoSize, Theme.ACCENT, Theme.TEXT);
 		float titleMax = Math.max(20f, sidebarW - Draw.clamp(sidebarW * 0.18f, 10f, 22f));
-		Draw.centeredTruncated(graphics, font, "XOR Client", sidebarCenterX, titleY, titleMax, Theme.TEXT, true);
+		Draw.centeredTruncated(graphics, font, "XOR Client", sidebarCenterX, titleY, titleMax, Theme.TEXT);
 		for (Tab tab : tabs) {
 			tab.render(graphics, font, mouseX, mouseY);
 		}
@@ -737,15 +728,7 @@ public final class XorClientScreen extends Screen {
 
 		float titleX = contentX + headerTile + Draw.clamp(headerTile * 0.20f, 5f, 9f);
 		float titleMax = Math.max(24f, pillX - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
-		String fullTitle = activeTab.getTitle();
-		float titleScale = fitTitleScale(fullTitle, titleMax);
-		float scaledTitleH = font.lineHeight * titleScale;
-		float blockH = scaledTitleH + 2f + font.lineHeight;
-		float blockY = contentTop + (headerTile - blockH) / 2f;
-		String shownTitle = Draw.truncate(font, fullTitle, titleMax / titleScale, true);
-		new Label(shownTitle, Theme.TEXT, true).renderScaled(graphics, font, titleX, blockY, titleScale);
-		Draw.textTruncated(graphics, font, activeTab.getSubtitle(), titleX, blockY + scaledTitleH + 2f, titleMax,
-				Theme.TEXT_MUTED, false);
+		renderHeaderHeader(graphics, activeTab.getTitle(), activeTab.getSubtitle(), titleX, titleMax);
 
 		Draw.roundedBorder(graphics, pillX, pillY, pillW, pillH, pillH / 2f, 1f, Theme.FIELD_BORDER, Theme.FIELD);
 		listViewButton.setActive(!gridView);
@@ -757,39 +740,26 @@ public final class XorClientScreen extends Screen {
 		}
 
 		contentDivider.render(graphics);
-
-		float dotRadius = Math.max(2.5f, font.lineHeight * 0.20f);
-		float sectionCenterY = sectionY + font.lineHeight / 2f;
-		Draw.fillCircle(graphics, contentX + dotRadius + 1f, sectionCenterY, dotRadius, Theme.ACCENT);
-		float sectionTextX = contentX + dotRadius * 2f + 8f;
-		String sectionTitle = "All modules";
-		float sectionTitleW = Draw.textWidth(font, sectionTitle, true);
-		Draw.text(graphics, font, sectionTitle, sectionTextX, sectionY, Theme.TEXT, true);
-		drawBadge(graphics, sectionTextX + sectionTitleW + 8f, sectionY, String.valueOf(mainEntries.size()));
+		renderSectionHeader(graphics, "All modules", mainEntries.size());
 
 		if (mainEntries.isEmpty()) {
 			String message = query.isEmpty() ? "No modules in this tab." : "No modules match your search.";
 			Draw.centeredTruncated(graphics, font, message, scrollView.getX() + scrollView.getWidth() / 2f,
-					scrollView.getY() + scrollView.getHeight() / 2f - font.lineHeight / 2f,
-					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED, false);
+					Theme.centeredTextY(scrollView.getY(), scrollView.getHeight(), lineHeight),
+					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED);
 			return;
 		}
 
 		float viewTop = scrollView.getY();
 		float viewBottom = scrollView.getY() + scrollView.getHeight();
-		graphics.enableScissor((int) Math.floor(scrollView.getX()), (int) Math.floor(viewTop),
-				(int) Math.ceil(scrollView.getX() + scrollView.getWidth()), (int) Math.ceil(viewBottom));
+		Draw.enableScissor(graphics, scrollView.getX(), viewTop, scrollView.getWidth(), scrollView.getHeight());
 		try {
 			for (MainEntry entry : mainEntries) {
 				float cardY = entry.card.getY();
 				if (cardY + entry.card.getHeight() < viewTop - 2f || cardY > viewBottom + 2f) {
 					continue;
 				}
-				if (gridView) {
-					renderGridEntry(graphics, entry, mouseX, mouseY);
-				} else {
-					renderListEntry(graphics, entry, mouseX, mouseY);
-				}
+				renderMainEntry(graphics, entry, mouseX, mouseY);
 			}
 		} finally {
 			graphics.disableScissor();
@@ -797,42 +767,44 @@ public final class XorClientScreen extends Screen {
 		scrollView.renderScrollbar(graphics);
 	}
 
-	private void renderListEntry(GuiGraphics graphics, MainEntry entry, int mouseX, int mouseY) {
-		entry.card.renderBackground(graphics, mouseX, mouseY);
-		entry.iconTile.render(graphics);
-		float h = entry.card.getHeight();
-		float textX = entry.iconX + entry.iconSize + Draw.clamp(h * 0.22f, 8f, 12f);
-		float rightBound = entry.toggle.getX() - Draw.clamp(h * 0.22f, 8f, 12f);
-		float maxTextW = Math.max(20f, rightBound - textX);
-		float lineGap = 1.5f;
-		float blockH = font.lineHeight * 2f + lineGap;
-		float nameY = entry.card.getY() + (h - blockH) / 2f;
-		Draw.textTruncated(graphics, font, entry.module.getName(), textX, nameY, maxTextW, Theme.TEXT, true);
-		Draw.textTruncated(graphics, font, entry.module.getDescription(), textX, nameY + font.lineHeight + lineGap,
-				maxTextW, Theme.TEXT_MUTED, false);
-		entry.toggle.render(graphics);
-		renderSettingsButton(graphics, entry.settingsX, entry.settingsY, entry.settingsW, entry.settingsH, mouseX,
-				mouseY);
+	private void renderHeaderHeader(GuiGraphics graphics, String fullTitle, String subtitle, float titleX,
+			float titleMax) {
+		float titleScale = fitTitleScale(fullTitle, titleMax);
+		float scaledTitleH = lineHeight * titleScale;
+		float blockH = scaledTitleH + 2f + lineHeight;
+		float blockY = contentTop + (headerTile - blockH) / 2f;
+		String shownTitle = Draw.truncate(font, fullTitle, titleMax / titleScale);
+		new Label(shownTitle, Theme.TEXT).renderScaled(graphics, font, titleX, blockY, titleScale);
+		Draw.textTruncated(graphics, font, subtitle, titleX, blockY + scaledTitleH + 2f, titleMax, Theme.TEXT_MUTED);
 	}
 
-	private void renderGridEntry(GuiGraphics graphics, MainEntry entry, int mouseX, int mouseY) {
-		entry.card.renderBackground(graphics, mouseX, mouseY);
-		entry.iconTile.render(graphics);
-		float h = entry.card.getHeight();
-		float pad = Math.max(7f, h * 0.15f);
-		float nameX = entry.iconX + entry.iconSize + Draw.clamp(h * 0.10f, 5f, 8f);
-		float nameMax = Math.max(12f, entry.toggle.getX() - Draw.clamp(h * 0.06f, 4f, 6f) - nameX);
-		float nameY = entry.iconY + (entry.iconSize - font.lineHeight) / 2f;
-		Draw.textTruncated(graphics, font, entry.module.getName(), nameX, nameY, nameMax, Theme.TEXT, true);
+	private void renderSectionHeader(GuiGraphics graphics, String title, int count) {
+		float centerY = sectionY + sectionH / 2f;
+		float dotRadius = Math.max(2.5f, lineHeight * 0.20f);
+		float textX = contentX + dotRadius * 2f + Theme.PAD * 2f;
+		Draw.fillCircle(graphics, contentX + dotRadius + Theme.PAD, centerY, dotRadius, Theme.ACCENT);
+		float textY = Theme.centeredTextY(sectionY, sectionH, lineHeight);
+		Draw.text(graphics, font, title, textX, textY, Theme.TEXT);
+		float titleW = Draw.textWidth(font, title);
+		drawBadge(graphics, textX + titleW + 8f, sectionY, String.valueOf(count));
+	}
 
-		float descX = entry.card.getX() + pad;
-		float descY = entry.iconY + entry.iconSize + Draw.clamp(h * 0.10f, 4f, 7f);
-		float descMax = Math.max(20f, entry.settingsX - Draw.clamp(h * 0.10f, 4f, 6f) - descX);
-		Draw.textTruncated(graphics, font, entry.module.getDescription(), descX, descY, descMax, Theme.TEXT_MUTED,
-				false);
-		entry.toggle.render(graphics);
-		renderSettingsButton(graphics, entry.settingsX, entry.settingsY, entry.settingsW, entry.settingsH, mouseX,
-				mouseY);
+	private void renderMainEntry(GuiGraphics graphics, MainEntry entry, int mouseX, int mouseY) {
+		entry.card.renderBackground(graphics, mouseX, mouseY);
+		Draw.enableScissor(graphics, entry.card.getX(), entry.card.getY(), entry.card.getWidth(),
+				entry.card.getHeight());
+		try {
+			entry.iconTile.render(graphics);
+			Draw.textTruncated(graphics, font, entry.module.getName(), entry.textX, entry.nameY, entry.textMaxW,
+					Theme.TEXT);
+			Draw.textTruncated(graphics, font, entry.module.getDescription(), entry.textX, entry.descY,
+					entry.textMaxW, Theme.TEXT_MUTED);
+			entry.toggle.render(graphics);
+			renderSettingsButton(graphics, entry.settingsX, entry.settingsY, entry.settingsW, entry.settingsH,
+					mouseX, mouseY);
+		} finally {
+			graphics.disableScissor();
+		}
 	}
 
 	private void renderSettingsButton(GuiGraphics graphics, float x, float y, float w, float h, int mouseX,
@@ -846,11 +818,10 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private void drawBadge(GuiGraphics graphics, float x, float y, String text) {
-		float h = Math.max(14f, font.lineHeight + 4f);
-		float w = Draw.textWidth(font, text, true) + 14f;
-		float by = y + (font.lineHeight - h) / 2f;
-		Draw.roundedRect(graphics, x, by, w, h, h * 0.36f, Theme.ACCENT_BADGE);
-		Draw.centered(graphics, font, text, x + w / 2f, by + (h - font.lineHeight) / 2f, Theme.ACCENT, true);
+		float h = Theme.textBoxHeight(lineHeight);
+		float w = Draw.textWidth(font, text) + 14f;
+		Draw.roundedRect(graphics, x, y, w, h, Math.min(h * 0.36f, 5f), Theme.ACCENT_BADGE);
+		Draw.centered(graphics, font, text, x + w / 2f, Theme.centeredTextY(y, h, lineHeight), Theme.ACCENT);
 	}
 
 	private void renderSettings(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -859,44 +830,27 @@ public final class XorClientScreen extends Screen {
 		}
 		backButton.render(graphics, font, mouseX, mouseY);
 		float titleX = backX + backSize + Draw.clamp(headerTile * 0.20f, 5f, 9f);
-		float maxTitleArea = Math.max(24f,
-				headerToggleX - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
-		String fullTitle = settingsModule.getName();
-		float titleScale = fitTitleScale(fullTitle, maxTitleArea);
-		float scaledTitleH = font.lineHeight * titleScale;
-		float blockH = scaledTitleH + 2f + font.lineHeight;
-		float blockY = contentTop + (headerTile - blockH) / 2f;
-		String shownTitle = Draw.truncate(font, fullTitle, maxTitleArea / titleScale, true);
-		new Label(shownTitle, Theme.TEXT, true).renderScaled(graphics, font, titleX, blockY, titleScale);
-		Draw.textTruncated(graphics, font, settingsModule.getDescription(), titleX, blockY + scaledTitleH + 2f,
-				maxTitleArea, Theme.TEXT_MUTED, false);
+		float maxTitleArea = Math.max(24f, headerToggleX - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
+		renderHeaderHeader(graphics, settingsModule.getName(), settingsModule.getDescription(), titleX, maxTitleArea);
 
 		Toggle headerToggle = toggleFor(settingsModule);
 		headerToggle.setBounds(headerToggleX, headerToggleY, headerToggleW, headerToggleH);
 		headerToggle.render(graphics);
 
 		contentDivider.render(graphics);
-
-		float dotRadius = Math.max(2.5f, font.lineHeight * 0.20f);
-		float sectionCenterY = sectionY + font.lineHeight / 2f;
-		Draw.fillCircle(graphics, contentX + dotRadius + 1f, sectionCenterY, dotRadius, Theme.ACCENT);
-		float sectionTextX = contentX + dotRadius * 2f + 8f;
-		String sectionTitle = "Settings";
-		float sectionTitleW = Draw.textWidth(font, sectionTitle, true);
-		Draw.text(graphics, font, sectionTitle, sectionTextX, sectionY, Theme.TEXT, true);
-		drawBadge(graphics, sectionTextX + sectionTitleW + 8f, sectionY, String.valueOf(settingEntries.size()));
+		renderSectionHeader(graphics, "Settings", settingEntries.size());
 
 		if (settingEntries.isEmpty()) {
-			Draw.centeredTruncated(graphics, font, "No settings available.", scrollView.getX() + scrollView.getWidth() / 2f,
-					scrollView.getY() + scrollView.getHeight() / 2f - font.lineHeight / 2f,
-					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED, false);
+			Draw.centeredTruncated(graphics, font, "No settings available.",
+					scrollView.getX() + scrollView.getWidth() / 2f,
+					Theme.centeredTextY(scrollView.getY(), scrollView.getHeight(), lineHeight),
+					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED);
 			return;
 		}
 
 		float viewTop = scrollView.getY();
 		float viewBottom = scrollView.getY() + scrollView.getHeight();
-		graphics.enableScissor((int) Math.floor(scrollView.getX()), (int) Math.floor(viewTop),
-				(int) Math.ceil(scrollView.getX() + scrollView.getWidth()), (int) Math.ceil(viewBottom));
+		Draw.enableScissor(graphics, scrollView.getX(), viewTop, scrollView.getWidth(), scrollView.getHeight());
 		try {
 			for (SettingEntry entry : settingEntries) {
 				float cardY = entry.card.getY();
@@ -913,41 +867,42 @@ public final class XorClientScreen extends Screen {
 
 	private void renderSettingEntry(GuiGraphics graphics, SettingEntry entry, int mouseX, int mouseY) {
 		entry.card.renderBackground(graphics, mouseX, mouseY);
-		float cardH = entry.card.getHeight();
-		float padX = Draw.clamp(cardH * 0.28f, 10f, 16f);
-		float nameX = entry.card.getX() + padX;
-		float maxNameW = Math.max(20f, entry.widgetLeft - Draw.clamp(cardH * 0.15f, 6f, 10f) - nameX);
-		Draw.textTruncated(graphics, font, entry.setting.getName(), nameX,
-				entry.card.getY() + (cardH - font.lineHeight) / 2f, maxNameW, Theme.TEXT, true);
-		Object widget = entry.widget;
-		if (widget instanceof Toggle toggle) {
-			if (entry.setting instanceof BooleanSetting booleanSetting) {
-				toggle.setValue(booleanSetting.isEnabled());
+		Draw.enableScissor(graphics, entry.card.getX(), entry.card.getY(), entry.card.getWidth(),
+				entry.card.getHeight());
+		try {
+			float cardH = entry.card.getHeight();
+			float padX = Draw.clamp(cardH * 0.28f, 10f, 16f);
+			float nameX = entry.card.getX() + padX;
+			float maxNameW = Math.max(20f, entry.widgetLeft - Theme.PAD * 2f - nameX);
+			Draw.textTruncated(graphics, font, entry.setting.getName(), nameX,
+					Theme.centeredTextY(entry.card.getY(), cardH, lineHeight), maxNameW, Theme.TEXT);
+			Object widget = entry.widget;
+			if (widget instanceof Toggle toggle) {
+				if (entry.setting instanceof BooleanSetting booleanSetting) {
+					toggle.setValue(booleanSetting.isEnabled());
+				}
+				toggle.render(graphics);
+			} else if (widget instanceof Dropdown dropdown) {
+				dropdown.renderButton(graphics, font, mouseX, mouseY);
+			} else if (widget instanceof Keybind keybind) {
+				keybind.render(graphics, font, mouseX, mouseY);
+			} else if (widget instanceof Slider slider) {
+				if (entry.setting instanceof NumberSetting numberSetting) {
+					slider.setValue(numberSetting.getValue());
+				}
+				slider.render(graphics, font, mouseX, mouseY);
 			}
-			toggle.render(graphics);
-		} else if (widget instanceof Dropdown dropdown) {
-			dropdown.renderButton(graphics, font, mouseX, mouseY);
-		} else if (widget instanceof Keybind keybind) {
-			keybind.render(graphics, font, mouseX, mouseY);
-		} else if (widget instanceof Slider slider) {
-			if (entry.setting instanceof NumberSetting numberSetting) {
-				slider.setValue(numberSetting.getValue());
-			}
-			slider.render(graphics, font, mouseX, mouseY);
+		} finally {
+			graphics.disableScissor();
 		}
 	}
 
 	private float fitTitleScale(String text, float maxWidth) {
-		float natural = Draw.textWidth(font, text, true);
+		float natural = Draw.textWidth(font, text);
 		if (natural <= 0f) {
-			return 1.6f;
+			return TITLE_MAX_SCALE;
 		}
-		return Math.max(0.85f, Math.min(1.6f, maxWidth / natural));
-	}
-
-	private void renderFooter(GuiGraphics graphics) {
-		Draw.centeredTruncated(graphics, font, FOOTER_TEXT, width / 2f, footerY, Math.max(20f, width - 16f),
-				Theme.TEXT_MUTED, false);
+		return Math.max(1.0f, Math.min(TITLE_MAX_SCALE, maxWidth / natural));
 	}
 
 	@Override
@@ -958,7 +913,7 @@ public final class XorClientScreen extends Screen {
 
 		if (openDropdown != null) {
 			Dropdown dropdown = openDropdown;
-			dropdown.mouseClicked(mx, my, button, width, height);
+			dropdown.mouseClicked(font, mx, my, button, width, height);
 			if (!dropdown.isOpen()) {
 				openDropdown = null;
 			}
@@ -1071,7 +1026,7 @@ public final class XorClientScreen extends Screen {
 			}
 		} else if (widget instanceof Dropdown dropdown) {
 			if (dropdown.contains(mx, my)) {
-				if (dropdown.mouseClicked(mx, my, button, width, height)) {
+				if (dropdown.mouseClicked(font, mx, my, button, width, height)) {
 					if (dropdown.isOpen()) {
 						cancelKeybindListening();
 						openDropdown = dropdown;

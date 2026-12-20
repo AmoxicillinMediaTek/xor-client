@@ -33,3 +33,5 @@ The project builds automatically on GitHub Actions; the jar is uploaded as the `
 ## License
 
 MIT
+
+The XOR Client GUI uses **JetBrains Mono** Bold (SIL Open Font License 1.1); see `src/main/resources/assets/xorclient/font/OFL.txt`.

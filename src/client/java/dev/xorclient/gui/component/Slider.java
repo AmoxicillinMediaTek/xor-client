@@ -143,7 +143,8 @@ public final class Slider {
 		Draw.fillCircle(graphics, knobX, centerY, knobRadius, knobColor);
 
 		String text = formatValue();
-		float textWidth = Draw.textWidth(font, text, false);
-		Draw.text(graphics, font, text, x + w - textWidth, y + (h - font.lineHeight) / 2f, Theme.TEXT_MUTED, false);
+		int lineHeight = Theme.lineHeight(font);
+		float textWidth = Draw.textWidth(font, text);
+		Draw.text(graphics, font, text, x + w - textWidth, Theme.centeredTextY(y, h, lineHeight), Theme.TEXT_MUTED);
 	}
 }

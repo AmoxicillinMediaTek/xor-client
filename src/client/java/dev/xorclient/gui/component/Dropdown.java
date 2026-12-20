@@ -60,15 +60,15 @@ public final class Dropdown {
 		return mx >= x && mx < x + w && my >= y && my < y + h;
 	}
 
-	private float optionHeight() {
-		return Math.max(20f, h);
+	private float optionHeight(Font font) {
+		return Math.max(Theme.textBoxHeight(Theme.lineHeight(font)), h);
 	}
 
 	/**
 	 * Returns {x, y, w, h} for the popup, clamped to stay on screen.
 	 */
-	public float[] popupBounds(int screenW, int screenH) {
-		float optionH = optionHeight();
+	public float[] popupBounds(Font font, int screenW, int screenH) {
+		float optionH = optionHeight(font);
 		float popupH = POPUP_PAD * 2f + options.size() * optionH;
 		float popupW = Math.min(w, Math.max(20f, screenW - 8f));
 		if (popupW < 20f) {
@@ -98,8 +98,9 @@ public final class Dropdown {
 		String label = options.isEmpty() ? "" : options.get(selected);
 		float chevronSize = Math.min(h * 0.46f, 12f);
 		float textMax = Math.max(4f, w - pad * 2f - chevronSize - 2f);
-		Draw.textTruncated(graphics, font, label, x + pad, y + (h - font.lineHeight) / 2f, textMax, Theme.TEXT,
-				false);
+		int lineHeight = Theme.lineHeight(font);
+		Draw.textTruncated(graphics, font, label, x + pad, Theme.centeredTextY(y, h, lineHeight), textMax,
+				Theme.TEXT);
 		Icons.draw(graphics, Icon.CHEVRON_DOWN, x + w - pad - chevronSize / 2f, y + h / 2f, chevronSize,
 				Theme.TEXT_MUTED);
 	}
@@ -108,14 +109,15 @@ public final class Dropdown {
 		if (!open) {
 			return;
 		}
-		float[] bounds = popupBounds(screenW, screenH);
+		float[] bounds = popupBounds(font, screenW, screenH);
 		float px = bounds[0];
 		float py = bounds[1];
 		float pw = bounds[2];
 		float ph = bounds[3];
 		Draw.roundedBorder(graphics, px, py, pw, ph, 7f, 1f, Theme.ACCENT_BORDER, Theme.POPUP);
 
-		float optionH = optionHeight();
+		int lineHeight = Theme.lineHeight(font);
+		float optionH = optionHeight(font);
 		float pad = 5f;
 		for (int i = 0; i < options.size(); i++) {
 			float oy = py + POPUP_PAD + i * optionH;
@@ -128,12 +130,12 @@ public final class Dropdown {
 			} else if (hovered) {
 				Draw.roundedRect(graphics, ox, oy, ow, optionH, 4f, Theme.POPUP_HOVER);
 			}
-			Draw.textTruncated(graphics, font, options.get(i), ox + 7f, oy + (optionH - font.lineHeight) / 2f,
-					Math.max(4f, ow - 14f), isSelected ? Theme.ACCENT : Theme.TEXT, isSelected);
+			Draw.textTruncated(graphics, font, options.get(i), ox + 7f, Theme.centeredTextY(oy, optionH, lineHeight),
+					Math.max(4f, ow - 14f), isSelected ? Theme.ACCENT : Theme.TEXT);
 		}
 	}
 
-	public boolean mouseClicked(double mx, double my, int button, int screenW, int screenH) {
+	public boolean mouseClicked(Font font, double mx, double my, int button, int screenW, int screenH) {
 		if (button != 0) {
 			if (open) {
 				open = false;
@@ -148,14 +150,14 @@ public final class Dropdown {
 			}
 			return false;
 		}
-		float[] bounds = popupBounds(screenW, screenH);
+		float[] bounds = popupBounds(font, screenW, screenH);
 		float px = bounds[0];
 		float py = bounds[1];
 		float pw = bounds[2];
 		float pad = 5f;
 		float ox = px + pad;
 		float ow = pw - pad * 2f;
-		float optionH = optionHeight();
+		float optionH = optionHeight(font);
 		float optionsTop = py + POPUP_PAD;
 		float optionsH = options.size() * optionH;
 		if (mx >= ox && mx < ox + ow && my >= optionsTop && my < optionsTop + optionsH) {
