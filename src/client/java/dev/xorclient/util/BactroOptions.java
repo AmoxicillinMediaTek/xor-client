@@ -32,6 +32,11 @@ public final class BactroOptions {
 		return module != null && module.isFullbrightEnabled();
 	}
 
+	public static boolean noPumpkinBlur() {
+		Bactro module = module();
+		return module != null && module.isNoPumpkinBlurEnabled();
+	}
+
 	/**
 	 * Scale of the first person held item, 1.0 means no change.
 	 */

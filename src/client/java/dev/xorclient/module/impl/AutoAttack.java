@@ -49,7 +49,7 @@ public final class AutoAttack extends Module {
 	private int shieldBreakerAxeSlot = -1;
 
 	public AutoAttack() {
-		super("AutoAttack",
+		super("TriggerBot",
 				"Automatically attacks when your crosshair is over an enemy.",
 				ModuleTab.COMBAT);
 		this.targets = addSetting(new MultiSelectSetting("Targets",
