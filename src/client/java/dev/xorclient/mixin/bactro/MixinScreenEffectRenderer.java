@@ -31,7 +31,7 @@ public abstract class MixinScreenEffectRenderer {
 	@Inject(method = "renderFire(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V",
 			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER),
 			require = 0)
-	private void xorclient$lowFire(PoseStack poseStack, MultiBufferSource buffer, TextureAtlasSprite sprite,
+	private static void xorclient$lowFire(PoseStack poseStack, MultiBufferSource buffer, TextureAtlasSprite sprite,
 			CallbackInfo ci) {
 		if (poseStack == null) {
 			return;
