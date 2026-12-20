@@ -9,15 +9,23 @@ import java.util.Set;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.xorclient.config.ConfigManager;
+import dev.xorclient.gui.XorClientScreen;
+import dev.xorclient.module.impl.Gui;
 import dev.xorclient.module.setting.KeybindSetting;
 import net.minecraft.client.Minecraft;
 
 public final class ModuleManager {
 	private final List<Module> modules = new ArrayList<>();
+	private Gui guiModule;
+	private boolean guiKeyDown;
 	private boolean loading;
 
 	public void register(Module module) {
 		module.setChangeListener(this::onModuleChanged);
+		module.setManager(this);
+		if (module instanceof Gui gui) {
+			guiModule = gui;
+		}
 		modules.add(module);
 		modules.sort(Comparator
 				.comparingInt((Module m) -> m.getTab().ordinal())
@@ -32,6 +40,10 @@ public final class ModuleManager {
 
 	public void setLoading(boolean loading) {
 		this.loading = loading;
+	}
+
+	public boolean isLoading() {
+		return loading;
 	}
 
 	public List<Module> getModules() {
@@ -69,6 +81,15 @@ public final class ModuleManager {
 		ConfigManager.save(this);
 	}
 
+	public int getGuiKeyCode() {
+		int keyCode = guiModule == null ? InputConstants.KEY_RSHIFT : guiModule.getKeyCode();
+		return keyCode < 0 ? InputConstants.KEY_RSHIFT : keyCode;
+	}
+
+	public void markGuiKeyDown() {
+		guiKeyDown = true;
+	}
+
 	public void onClientTick(Minecraft client) {
 		if (client.player != null && client.level != null) {
 			for (Module module : modules) {
@@ -77,7 +98,7 @@ public final class ModuleManager {
 		}
 		for (Module module : modules) {
 			KeybindSetting keybind = module.getKeybindSetting();
-			if (keybind == null || keybind.getKeyCode() < 0) {
+			if (keybind == null || keybind.getKeyCode() < 0 || !keybind.togglesModule()) {
 				module.keybindDown = false;
 				continue;
 			}
@@ -87,5 +108,12 @@ public final class ModuleManager {
 			}
 			module.keybindDown = down;
 		}
+
+		int guiKey = getGuiKeyCode();
+		boolean guiDown = InputConstants.isKeyDown(client.getWindow(), guiKey);
+		if (guiDown && !guiKeyDown && client.screen == null && client.player != null && client.level != null) {
+			client.setScreen(new XorClientScreen(this));
+		}
+		guiKeyDown = guiDown;
 	}
 }

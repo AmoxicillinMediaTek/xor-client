@@ -15,6 +15,7 @@ public abstract class Module {
 	private final ModuleTab tab;
 	private final List<Setting> settings = new ArrayList<>();
 	private boolean enabled;
+	private ModuleManager manager;
 	private Consumer<Module> changeListener = module -> {
 	};
 	boolean keybindDown;
@@ -89,6 +90,20 @@ public abstract class Module {
 	public void setChangeListener(Consumer<Module> changeListener) {
 		this.changeListener = changeListener == null ? module -> {
 		} : changeListener;
+	}
+
+	void setManager(ModuleManager manager) {
+		this.manager = manager;
+	}
+
+	protected boolean isConfigLoading() {
+		return manager != null && manager.isLoading();
+	}
+
+	protected void saveConfig() {
+		if (manager != null) {
+			manager.save();
+		}
 	}
 
 	public void notifyChanged() {

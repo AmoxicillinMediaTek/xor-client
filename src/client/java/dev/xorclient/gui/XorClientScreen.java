@@ -507,7 +507,8 @@ public final class XorClientScreen extends Screen {
 				});
 				entry.widget = dropdown;
 			} else if (setting instanceof KeybindSetting keybindSetting) {
-				Keybind keybind = new Keybind(keybindSetting.getKeyCode());
+				Keybind keybind = new Keybind(keybindSetting.getKeyCode(), keybindSetting.isAllowNone(),
+						keybindSetting.getDefaultKeyCode());
 				keybind.setOnBind(keybindSetting::setKeyCode);
 				entry.widget = keybind;
 			} else if (setting instanceof NumberSetting numberSetting) {
@@ -1152,20 +1153,27 @@ public final class XorClientScreen extends Screen {
 			return true;
 		}
 
+		int guiKey = manager.getGuiKeyCode();
 		if (openDropdown != null) {
 			if (key == InputConstants.KEY_ESCAPE) {
 				openDropdown.setOpen(false);
 				openDropdown = null;
 				return true;
 			}
-			if (key == InputConstants.KEY_RSHIFT) {
+			if (key == guiKey) {
+				manager.markGuiKeyDown();
 				onClose();
 				return true;
 			}
 			return true;
 		}
 
-		if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RSHIFT) {
+		if (key == guiKey) {
+			manager.markGuiKeyDown();
+			onClose();
+			return true;
+		}
+		if (key == InputConstants.KEY_ESCAPE) {
 			onClose();
 			return true;
 		}

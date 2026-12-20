@@ -10,16 +10,35 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 public final class Keybind {
+	private static final int MAX_KEY_CODE = 348; // GLFW_KEY_LAST
+
 	private float x;
 	private float y;
 	private float w;
 	private float h;
 	private int keyCode;
+	private final boolean allowNone;
+	private final int fallbackKeyCode;
 	private boolean listening;
 	private IntConsumer onBind;
 
 	public Keybind(int initialKeyCode) {
-		this.keyCode = initialKeyCode < 0 ? KeybindSetting.NONE : initialKeyCode;
+		this(initialKeyCode, true, KeybindSetting.NONE);
+	}
+
+	public Keybind(int initialKeyCode, boolean allowNone, int fallbackKeyCode) {
+		this.allowNone = allowNone;
+		boolean validFallback = fallbackKeyCode > 0 && fallbackKeyCode <= MAX_KEY_CODE;
+		this.fallbackKeyCode = allowNone ? fallbackKeyCode
+				: (validFallback ? fallbackKeyCode : InputConstants.KEY_RSHIFT);
+		this.keyCode = normalize(initialKeyCode);
+	}
+
+	private int normalize(int keyCode) {
+		if (keyCode <= 0 || keyCode > MAX_KEY_CODE) {
+			return allowNone ? KeybindSetting.NONE : fallbackKeyCode;
+		}
+		return keyCode;
 	}
 
 	public void setBounds(float x, float y, float w, float h) {
@@ -30,7 +49,7 @@ public final class Keybind {
 	}
 
 	public void setKeyCode(int keyCode) {
-		this.keyCode = keyCode < 0 ? KeybindSetting.NONE : keyCode;
+		this.keyCode = normalize(keyCode);
 	}
 
 	public int getKeyCode() {
@@ -65,11 +84,16 @@ public final class Keybind {
 		if (!listening) {
 			return false;
 		}
-		int bound = key == InputConstants.KEY_ESCAPE ? KeybindSetting.NONE : key;
-		keyCode = bound;
+		int bound;
+		if (key == InputConstants.KEY_ESCAPE) {
+			bound = allowNone ? KeybindSetting.NONE : fallbackKeyCode;
+		} else {
+			bound = key;
+		}
+		keyCode = normalize(bound);
 		listening = false;
 		if (onBind != null) {
-			onBind.accept(bound);
+			onBind.accept(keyCode);
 		}
 		return true;
 	}
