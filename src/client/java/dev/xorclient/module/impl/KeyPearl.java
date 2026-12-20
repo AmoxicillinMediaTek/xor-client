@@ -145,7 +145,7 @@ public final class KeyPearl extends Module {
 		if (client.gameMode == null) {
 			return;
 		}
-		client.gameMode.interact(player, InteractionHand.MAIN_HAND);
+		client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
 		player.swing(InteractionHand.MAIN_HAND);
 	}
 
