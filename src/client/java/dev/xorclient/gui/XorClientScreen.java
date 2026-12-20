@@ -747,7 +747,7 @@ public final class XorClientScreen extends Screen {
 		Draw.textTruncated(graphics, font, activeTab.getSubtitle(), titleX, blockY + scaledTitleH + 2f, titleMax,
 				Theme.TEXT_MUTED, false);
 
-		Draw.roundedBorder(graphics, pillX, pillY, pillW, pillH, pillH / 2f, Theme.FIELD_BORDER, Theme.FIELD);
+		Draw.roundedBorder(graphics, pillX, pillY, pillW, pillH, pillH / 2f, 1f, Theme.FIELD_BORDER, Theme.FIELD);
 		listViewButton.setActive(!gridView);
 		gridViewButton.setActive(gridView);
 		listViewButton.render(graphics, font, mouseX, mouseY);
