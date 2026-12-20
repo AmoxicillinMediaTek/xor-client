@@ -37,8 +37,8 @@ public final class Gui extends Module {
 		}
 		saveConfig();
 		Minecraft client = Minecraft.getInstance();
-		if (client != null && client.screen instanceof XorClientScreen) {
-			client.setScreen(null);
+		if (client != null && client.screen instanceof XorClientScreen screen) {
+			screen.closeGui();
 		}
 	}
 

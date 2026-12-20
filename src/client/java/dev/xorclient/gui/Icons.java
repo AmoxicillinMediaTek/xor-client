@@ -22,6 +22,9 @@ public final class Icons {
 			case SWORDS -> swords(graphics, cx, cy, size, color);
 			case MACE -> mace(graphics, cx, cy, size, color);
 			case SPEAR -> spear(graphics, cx, cy, size, color);
+			case GLOBE -> globe(graphics, cx, cy, size, color);
+			case PEARL -> pearl(graphics, cx, cy, size, color);
+			case HITBOX -> hitbox(graphics, cx, cy, size, color);
 		}
 	}
 
@@ -143,6 +146,41 @@ public final class Icons {
 		float tip = Math.max(1.3f, s * 0.10f);
 		Draw.thickLine(graphics, cx + s * 0.17f, cy - s * 0.15f, cx + s * 0.01f, cy - s * 0.21f, tip, color);
 		Draw.thickLine(graphics, cx + s * 0.17f, cy - s * 0.15f, cx + s * 0.21f, cy + s * 0.01f, tip, color);
+	}
+
+	/**
+	 * A globe: a circle with one horizontal and one vertical line.
+	 */
+	private static void globe(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float radius = s * 0.36f;
+		float thickness = Math.max(1.3f, s * 0.09f);
+		Draw.ringCircle(graphics, cx, cy, radius, thickness, color);
+		Draw.thickLine(graphics, cx - radius, cy, cx + radius, cy, thickness, color);
+		Draw.thickLine(graphics, cx, cy - radius, cx, cy + radius, thickness, color);
+	}
+
+	/**
+	 * An ender pearl: a filled circle with a small highlight.
+	 */
+	private static void pearl(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float radius = s * 0.31f;
+		Draw.fillCircle(graphics, cx, cy, radius, color);
+		Draw.fillCircle(graphics, cx - s * 0.11f, cy - s * 0.11f, radius * 0.28f, 0xFFFFFFFF);
+	}
+
+	/**
+	 * A hitbox: a square outline with small corner marks.
+	 */
+	private static void hitbox(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float half = s * 0.32f;
+		float thickness = Math.max(1.3f, s * 0.09f);
+		float mark = s * 0.12f;
+		Draw.thickLine(graphics, cx - half, cy - half, cx + half, cy - half, thickness, color);
+		Draw.thickLine(graphics, cx - half, cy + half, cx + half, cy + half, thickness, color);
+		Draw.thickLine(graphics, cx - half, cy - half, cx - half, cy + half, thickness, color);
+		Draw.thickLine(graphics, cx + half, cy - half, cx + half, cy + half, thickness, color);
+		Draw.thickLine(graphics, cx - half, cy - half, cx - half + mark, cy - half, thickness * 1.6f, color);
+		Draw.thickLine(graphics, cx + half, cy + half, cx + half - mark, cy + half, thickness * 1.6f, color);
 	}
 
 	/**

@@ -13,12 +13,15 @@ import dev.xorclient.gui.XorClientScreen;
 import dev.xorclient.module.impl.Gui;
 import dev.xorclient.module.setting.KeybindSetting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 
 public final class ModuleManager {
 	private final List<Module> modules = new ArrayList<>();
 	private Gui guiModule;
 	private boolean guiKeyDown;
 	private boolean loading;
+	private String lastTabId = "";
 
 	public void register(Module module) {
 		module.setChangeListener(this::onModuleChanged);
@@ -108,6 +111,14 @@ public final class ModuleManager {
 		guiKeyDown = true;
 	}
 
+	public String getLastTabId() {
+		return lastTabId;
+	}
+
+	public void setLastTabId(String lastTabId) {
+		this.lastTabId = lastTabId == null ? "" : lastTabId;
+	}
+
 	public void setGuiModuleOpenState(boolean open) {
 		if (guiModule == null) {
 			return;
@@ -127,7 +138,7 @@ public final class ModuleManager {
 					continue;
 				}
 				boolean down = InputConstants.isKeyDown(client.getWindow(), keybind.getKeyCode());
-				if (down && !keybind.isDown() && client.screen == null) {
+				if (down && !keybind.isDown() && client.screen == null && !keybind.isDisabled()) {
 					if (keybind.togglesModule()) {
 						module.toggle();
 					} else if (keybind.getOnPress() != null && module.isEnabled()) {
@@ -140,9 +151,12 @@ public final class ModuleManager {
 
 		int guiKey = getGuiKeyCode();
 		boolean guiDown = InputConstants.isKeyDown(client.getWindow(), guiKey);
-		if (guiDown && !guiKeyDown && client.screen == null && client.player != null && client.level != null) {
+		boolean inWorld = client.screen == null && client.player != null && client.level != null;
+		boolean inMainMenu = client.screen instanceof TitleScreen;
+		if (guiDown && !guiKeyDown && (inWorld || inMainMenu)) {
+			Screen parent = inMainMenu ? client.screen : null;
 			setGuiModuleOpenState(true);
-			client.setScreen(new XorClientScreen(this));
+			client.setScreen(new XorClientScreen(this, parent));
 		}
 		guiKeyDown = guiDown;
 	}

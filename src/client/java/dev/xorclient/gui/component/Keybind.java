@@ -20,6 +20,7 @@ public final class Keybind {
 	private final boolean allowNone;
 	private final int fallbackKeyCode;
 	private boolean listening;
+	private boolean disabled;
 	private IntConsumer onBind;
 
 	public Keybind(int initialKeyCode) {
@@ -68,11 +69,25 @@ public final class Keybind {
 		this.listening = listening;
 	}
 
+	public void setDisabled(boolean disabled) {
+		this.disabled = disabled;
+		if (disabled) {
+			listening = false;
+		}
+	}
+
+	public boolean isDisabled() {
+		return disabled;
+	}
+
 	public boolean contains(double mx, double my) {
 		return mx >= x && mx < x + w && my >= y && my < y + h;
 	}
 
 	public boolean mouseClicked(double mx, double my, int button) {
+		if (disabled) {
+			return false;
+		}
 		if (button == 0 && contains(mx, my)) {
 			listening = true;
 			return true;
@@ -81,7 +96,7 @@ public final class Keybind {
 	}
 
 	public boolean keyPressed(int key) {
-		if (!listening) {
+		if (!listening || disabled) {
 			return false;
 		}
 		int bound;
@@ -109,12 +124,18 @@ public final class Keybind {
 		if (w <= 0f || h <= 0f) {
 			return;
 		}
-		boolean hovered = contains(mouseX, mouseY);
+		boolean hovered = contains(mouseX, mouseY) && !disabled;
 		int fillColor = hovered || listening ? Theme.FIELD_HOVER : Theme.FIELD;
 		int borderColor = listening ? Theme.ACCENT : (hovered ? Theme.CARD_BORDER_HOVER : Theme.FIELD_BORDER);
+		int textColor = listening ? Theme.ACCENT : Theme.TEXT;
+		if (disabled) {
+			fillColor = Draw.dim(fillColor);
+			borderColor = Draw.dim(borderColor);
+			textColor = Draw.dim(textColor);
+		}
 		Draw.roundedBorder(graphics, x, y, w, h, 6f, 1f, borderColor, fillColor);
 		String label = listening ? "Press a key..." : keyName(keyCode);
 		Draw.centeredTruncated(graphics, font, label, x + w / 2f, Theme.centeredTextY(y, h, font.lineHeight), w - 12f,
-				listening ? Theme.ACCENT : Theme.TEXT, listening);
+				textColor, listening);
 	}
 }

@@ -20,6 +20,7 @@ public final class Dropdown implements Popup {
 	private final List<String> options;
 	private int selected;
 	private boolean open;
+	private boolean disabled;
 	private IntConsumer onSelect;
 
 	public Dropdown(List<String> options, int initialSelected) {
@@ -42,6 +43,17 @@ public final class Dropdown implements Popup {
 
 	public void setOnSelect(IntConsumer onSelect) {
 		this.onSelect = onSelect;
+	}
+
+	public void setDisabled(boolean disabled) {
+		this.disabled = disabled;
+		if (disabled) {
+			open = false;
+		}
+	}
+
+	public boolean isDisabled() {
+		return disabled;
 	}
 
 	public int getSelected() {
@@ -89,9 +101,17 @@ public final class Dropdown implements Popup {
 		if (w <= 0f || h <= 0f) {
 			return;
 		}
-		boolean hovered = contains(mouseX, mouseY);
+		boolean hovered = contains(mouseX, mouseY) && !disabled;
 		int borderColor = open || hovered ? Theme.ACCENT_BORDER : Theme.FIELD_BORDER;
 		int fillColor = open || hovered ? Theme.FIELD_HOVER : Theme.FIELD;
+		int textColor = Theme.TEXT;
+		int chevronColor = Theme.TEXT_MUTED;
+		if (disabled) {
+			borderColor = Draw.dim(borderColor);
+			fillColor = Draw.dim(fillColor);
+			textColor = Draw.dim(textColor);
+			chevronColor = Draw.dim(chevronColor);
+		}
 		Draw.roundedBorder(graphics, x, y, w, h, 6f, 1f, borderColor, fillColor);
 
 		float pad = Math.max(6f, h * 0.36f);
@@ -99,9 +119,9 @@ public final class Dropdown implements Popup {
 		float chevronSize = Math.min(h * 0.46f, 12f);
 		float textMax = Math.max(4f, w - pad * 2f - chevronSize - 2f);
 		Draw.textTruncated(graphics, font, label, x + pad, Theme.centeredTextY(y, h, font.lineHeight), textMax,
-				Theme.TEXT, false);
+				textColor, false);
 		Icons.draw(graphics, Icon.CHEVRON_DOWN, x + w - pad - chevronSize / 2f, y + h / 2f, chevronSize,
-				Theme.TEXT_MUTED);
+				chevronColor);
 	}
 
 	public void renderPopup(GuiGraphics graphics, Font font, int mouseX, int mouseY, int screenW, int screenH) {
@@ -135,6 +155,10 @@ public final class Dropdown implements Popup {
 	}
 
 	public boolean mouseClicked(Font font, double mx, double my, int button, int screenW, int screenH) {
+		if (disabled) {
+			open = false;
+			return false;
+		}
 		if (button != 0) {
 			if (open) {
 				open = false;

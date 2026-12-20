@@ -11,5 +11,8 @@ public enum Icon {
 	CHEVRON_DOWN,
 	SWORDS,
 	MACE,
-	SPEAR
+	SPEAR,
+	GLOBE,
+	PEARL,
+	HITBOX
 }

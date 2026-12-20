@@ -8,6 +8,7 @@ public final class Toggle {
 	private boolean value;
 	private float progress;
 	private long lastNanos;
+	private boolean disabled;
 	private float x;
 	private float y;
 	private float w;
@@ -25,6 +26,14 @@ public final class Toggle {
 
 	public void setValue(boolean value) {
 		this.value = value;
+	}
+
+	public void setDisabled(boolean disabled) {
+		this.disabled = disabled;
+	}
+
+	public boolean isDisabled() {
+		return disabled;
 	}
 
 	public void setBounds(float x, float y, float w, float h) {
@@ -78,11 +87,15 @@ public final class Toggle {
 		float radius = h / 2f;
 		int trackFill = Draw.lerpColor(Theme.TRACK_OFF, Theme.ACCENT, progress);
 		int trackBorder = Draw.lerpColor(Theme.TRACK_OFF_BORDER, Theme.ACCENT_BORDER, progress);
-		Draw.roundedBorder(graphics, x, y, w, h, radius, 1f, trackBorder, trackFill);
-
 		float knobRadius = Math.max(2f, h / 2f - 2.5f);
 		float knobX = Draw.lerp(x + h / 2f, x + w - h / 2f, progress);
 		int knobColor = Draw.lerpColor(Theme.KNOB_OFF, Theme.KNOB_ON, progress);
+		if (disabled) {
+			trackFill = Draw.dim(trackFill);
+			trackBorder = Draw.dim(trackBorder);
+			knobColor = Draw.dim(knobColor);
+		}
+		Draw.roundedBorder(graphics, x, y, w, h, radius, 1f, trackBorder, trackFill);
 		Draw.fillCircle(graphics, knobX, y + h / 2f, knobRadius, knobColor);
 	}
 }

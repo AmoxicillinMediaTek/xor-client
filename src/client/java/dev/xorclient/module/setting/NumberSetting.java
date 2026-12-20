@@ -4,13 +4,19 @@ public final class NumberSetting extends Setting {
 	private final double min;
 	private final double max;
 	private final double step;
+	private final String zeroLabel;
 	private double value;
 
 	public NumberSetting(String name, double defaultValue, double min, double max, double step) {
+		this(name, defaultValue, min, max, step, null);
+	}
+
+	public NumberSetting(String name, double defaultValue, double min, double max, double step, String zeroLabel) {
 		super(name);
 		this.min = min;
 		this.max = max;
 		this.step = step;
+		this.zeroLabel = zeroLabel;
 		this.value = snap(defaultValue);
 	}
 
@@ -43,6 +49,13 @@ public final class NumberSetting extends Setting {
 
 	public double getStep() {
 		return step;
+	}
+
+	/**
+	 * Label shown instead of the value when the value is zero, for example "Default".
+	 */
+	public String getZeroLabel() {
+		return zeroLabel;
 	}
 
 	public void setValue(double raw) {

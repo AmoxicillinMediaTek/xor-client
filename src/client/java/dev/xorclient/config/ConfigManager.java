@@ -49,6 +49,10 @@ public final class ConfigManager {
 				return;
 			}
 			JsonObject root = rootElement.getAsJsonObject();
+			JsonElement lastTabElement = root.get("lastTab");
+			if (lastTabElement != null && lastTabElement.isJsonPrimitive()) {
+				manager.setLastTabId(lastTabElement.getAsString());
+			}
 			for (Module module : manager.getModules()) {
 				JsonElement moduleElement = root.get(module.getName());
 				if (moduleElement == null || !moduleElement.isJsonObject()) {
@@ -106,6 +110,7 @@ public final class ConfigManager {
 		Path path = configPath();
 		try {
 			JsonObject root = new JsonObject();
+			root.addProperty("lastTab", manager.getLastTabId());
 			for (Module module : manager.getModules()) {
 				JsonObject moduleObject = new JsonObject();
 				moduleObject.addProperty("enabled", module.isEnabled());

@@ -6,6 +6,8 @@
 		"NoRotateMixin",
 		"XCarryMixin",
 		"MinecraftInvoker",
+		"MinecraftMixin",
+		"GameRendererMixin",
 		"MultiPlayerGameModeMixin"
 	],
 	"injectors": {

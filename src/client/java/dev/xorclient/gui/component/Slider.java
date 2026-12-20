@@ -20,6 +20,8 @@ public final class Slider {
 	private final double step;
 	private double value;
 	private boolean dragging;
+	private boolean disabled;
+	private String zeroLabel;
 	private DoubleConsumer onValue;
 
 	public Slider(double min, double max, double step, double initialValue) {
@@ -46,6 +48,24 @@ public final class Slider {
 
 	public void setOnValue(DoubleConsumer onValue) {
 		this.onValue = onValue;
+	}
+
+	/**
+	 * Label shown instead of the value when the value is zero, for example "Default".
+	 */
+	public void setZeroLabel(String zeroLabel) {
+		this.zeroLabel = zeroLabel;
+	}
+
+	public void setDisabled(boolean disabled) {
+		this.disabled = disabled;
+		if (disabled) {
+			dragging = false;
+		}
+	}
+
+	public boolean isDisabled() {
+		return disabled;
 	}
 
 	public boolean contains(double mx, double my) {
@@ -89,6 +109,9 @@ public final class Slider {
 	}
 
 	public boolean mousePressed(double mx, double my, int button) {
+		if (disabled) {
+			return false;
+		}
 		if (button == 0 && contains(mx, my)) {
 			dragging = true;
 			updateFromMouse(mx);
@@ -108,6 +131,9 @@ public final class Slider {
 	}
 
 	private String formatValue() {
+		if (zeroLabel != null && Math.abs(value) < 1.0E-9) {
+			return zeroLabel;
+		}
 		return String.format(Locale.ROOT, "%." + decimals() + "f", value);
 	}
 
@@ -115,46 +141,48 @@ public final class Slider {
 	 * Number of decimals needed to show the step, so whole steps are shown as integers.
 	 */
 	private int decimals() {
-		if (step <= 0.0) {
-			return 1;
+		if (step > 0.0 && Math.abs(step - Math.rint(step)) < 1.0E-9) {
+			return 0;
 		}
-		double scaled = step;
-		for (int i = 0; i < 4; i++) {
-			if (Math.abs(scaled - Math.rint(scaled)) < 1.0E-6) {
-				return i;
-			}
-			scaled *= 10.0;
-		}
-		return 4;
+		return 1;
 	}
 
 	public void render(GuiGraphics graphics, Font font, double mouseX, double mouseY) {
 		if (w <= 0f || h <= 0f) {
 			return;
 		}
-		boolean hovered = contains(mouseX, mouseY);
+		boolean hovered = contains(mouseX, mouseY) && !disabled;
 		float trackX = x;
 		float trackW = trackWidth();
 		float trackH = 4f;
 		float centerY = y + h / 2f;
 		float trackY = centerY - trackH / 2f;
 
-		Draw.roundedRect(graphics, trackX, trackY, trackW, trackH, trackH / 2f, Theme.TRACK_OFF);
+		int trackColor = Theme.TRACK_OFF;
+		int knobColor = hovered || dragging ? Theme.TEXT : Theme.ICON_LIGHT;
+		int textColor = Theme.TEXT_MUTED;
+		if (disabled) {
+			trackColor = Draw.dim(trackColor);
+			knobColor = Draw.dim(knobColor);
+			textColor = Draw.dim(textColor);
+		}
+
+		Draw.roundedRect(graphics, trackX, trackY, trackW, trackH, trackH / 2f, trackColor);
 		double fraction = max > min ? (value - min) / (max - min) : 0.0;
 		fraction = Draw.clamp(fraction, 0.0, 1.0);
 		float filledW = (float) (trackW * fraction);
 		if (filledW > 0.5f) {
-			Draw.roundedRect(graphics, trackX, trackY, Math.max(filledW, trackH), trackH, trackH / 2f, Theme.ACCENT);
+			int fillColor = disabled ? Draw.dim(Theme.ACCENT) : Theme.ACCENT;
+			Draw.roundedRect(graphics, trackX, trackY, Math.max(filledW, trackH), trackH, trackH / 2f, fillColor);
 		}
 
 		float knobRadius = Draw.clamp(h * 0.32f, 4.5f, 7f);
 		float knobX = trackX + filledW;
-		int knobColor = hovered || dragging ? Theme.TEXT : Theme.ICON_LIGHT;
 		Draw.fillCircle(graphics, knobX, centerY, knobRadius, knobColor);
 
 		String text = formatValue();
 		float textWidth = Draw.textWidth(font, text, false);
 		Draw.text(graphics, font, text, x + w - textWidth, Theme.centeredTextY(y, h, font.lineHeight),
-				Theme.TEXT_MUTED, false);
+				textColor, false);
 	}
 }

@@ -5,10 +5,15 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 ## Features
 
 - Responsive in-game menu with a live world background, list and grid module views, live search, and per-module settings. Hovering a module card shows its full description as a tooltip.
-- **Combat** tab (alongside **Player** and **Settings**) with combat modules:
-  - **AutoAttack** — automatically attacks when your crosshair is over an enemy. Settings: **Targets** (multi-select: **Players**, **Mobs**, **Animals**), **Attack non entity**, **Use item cooldown**, **Smart Crit**, **Attack mode** (**AttackInput** default or **AttackPacket**), **Shield Breaker**, **Range** (2.0–4.0, default 3.5), and **Keybind**. Range above 3 only extends reach in **AttackPacket** mode. **Smart Crit** (off by default) always waits for a fully charged attack and waits while you are still rising in the air; it replaces the **Use item cooldown** gate.
+- The menu also opens from the **main menu** with the configured GUI key, no world needed, and it reopens on the tab you used last.
+- **Combat** tab (alongside **Player**, **World** and **Settings**) with combat modules:
+  - **AutoAttack** — automatically attacks when your crosshair is over an enemy. Settings: **Targets** (multi-select: **Players**, **Mobs**, **Animals**), **Attack non entity**, **Use item cooldown**, **Smart Crit**, **Attack mode** (**AttackInput** default or **AttackPacket**), **Shield Breaker**, **Range** (2.0–4.0, default 3.5), and **Keybind**. Range above 3 only extends reach in **AttackPacket** mode. **Smart Crit** (off by default) always waits for a fully charged attack and waits while you are still rising in the air; it replaces the **Use item cooldown** gate. Slimes and other hostiles that are not part of the vanilla monster class are attacked as well.
+  - **Hitbox** — enlarges the effective hitbox of entities so they are easier to hit. Settings: **Width** and **Height** (minimum size in blocks, 0 means **Default**), **Targets** (multi-select: **Players**, **Mobs**, **Animals**), and **Keybind**.
+  - **KeyPearl** — throws an ender pearl with a key press and returns to your original slot. Settings: **Mode** (**Legit** default or **Silent**), **Delay ticks** (1–10, default 1), **Throw Keybind**, and **Keybind**. **Silent** swaps and throws in the same tick, so the held slot never visibly changes.
   - **MaceSwap** — swaps to your mace when you hit an enemy, then returns to your original slot. Settings: **Mace Mode** (**Breach** default or **Density**), and **Keybind**. The mace is only swapped in while you are falling fast enough for a smash attack, and it is swapped back after 5 ticks.
-  - **SpearLunge** — swaps to your spear and attacks to lunge forward, then returns to your original slot. Settings: **Delay ticks** (1–10, default 1), **Lunge Keybind** (default **G**), and **Keybind**. The **Lunge Keybind** performs the lunge while the module is on; the **Keybind** only turns the module on and off.
+  - **SpearLunge** — swaps to your spear and attacks to lunge forward, then returns to your original slot. Settings: **Delay ticks** (1–10, default 1), **Lunge with left click**, **Lunge Keybind** (default **G**), and **Keybind**. The **Lunge Keybind** performs the lunge while the module is on; with **Lunge with left click** the lunge rides on your own attack instead and the keybind row is greyed out; the **Keybind** only turns the module on and off.
+- **World** tab with world modules:
+  - **Highlights** — highlights the hitbox of the player you are looking at with an outline and a fill. Settings: only the **Keybind**.
 - **Settings** tab with a **GUI** module offering three font options (**Minecraft** default, **JetBrains Mono**, and **Roboto Mono**) and a configurable open/close keybind (default **Right Shift**). Font changes apply to the whole interface immediately.
 - **AutoRespawn** — automatically respawns you after death, getting you back into action faster.
 - **NoEntityInteract** — prevents interaction with entities you don't want to click, like armor stands during combat. Modes: Only blocks, Only pickaxe, Ignore sword, Ignore axe.
@@ -16,7 +21,7 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 - **XCarry** — allows you to carry items in your 2x2 crafting grid, expanding inventory space.
 - Every module has a **Keybind** setting that toggles it (the **GUI** module's Keybind opens/closes the GUI instead and never toggles the module). Modules can also have extra keybinds with their own action, like the **SpearLunge** lunge key.
 - The **GUI** module turns on automatically when the GUI opens and off when it closes, so the selected font always applies while the GUI is open.
-- Config is saved automatically to `config/xorclient.json` (enabled states, modes, keybinds, numbers, and multi-select targets).
+- Config is saved automatically to `config/xorclient.json` (enabled states, modes, keybinds, numbers, multi-select targets and the last used tab).
 - Works on desktop and mobile launchers, including PojavLauncher and Zalith.
 
 ## Installation
@@ -28,7 +33,7 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 
 ## Usage
 
-Press **Right Shift** while in a world to open the GUI. **Right Shift** or **Escape** closes it. Right Shift is the default key; change it in **Settings > GUI > Keybind** (press Escape while binding to reset it to Right Shift).
+Press **Right Shift** while in a world to open the GUI. The same key opens it from the **main menu**, no world needed. **Right Shift** or **Escape** closes it. Right Shift is the default key; change it in **Settings > GUI > Keybind** (press Escape while binding to reset it to Right Shift). The GUI reopens on the tab you used last.
 
 The **GUI** module is on while the GUI is open and turns off when the GUI closes. Turning the **GUI** module off while the GUI is open closes it right away, and the configured open/close key still works regardless of the module state; opening the GUI again turns the module back on. Close the GUI by pressing **Right Shift**, **Escape**, or by opening another screen.
 

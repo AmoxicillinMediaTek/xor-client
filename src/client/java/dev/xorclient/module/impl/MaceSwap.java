@@ -1,12 +1,11 @@
 package dev.xorclient.module.impl;
 
-import dev.xorclient.XorClientClient;
 import dev.xorclient.gui.Icon;
 import dev.xorclient.module.Module;
-import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.ModuleTab;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.ModeSetting;
+import dev.xorclient.util.SlotSwaps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -159,16 +158,7 @@ public final class MaceSwap extends Module {
 	}
 
 	private boolean isOtherModuleSwapping() {
-		ModuleManager manager = XorClientClient.getModuleManager();
-		if (manager == null) {
-			return false;
-		}
-		SpearLunge spearLunge = manager.getModule(SpearLunge.class);
-		if (spearLunge != null && spearLunge.isSwapActive()) {
-			return true;
-		}
-		AutoAttack autoAttack = manager.getModule(AutoAttack.class);
-		return autoAttack != null && autoAttack.isShieldBreakSwapActive();
+		return SlotSwaps.isBusy();
 	}
 
 	private void restoreSlot() {

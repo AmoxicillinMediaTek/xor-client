@@ -9,8 +9,10 @@ import dev.xorclient.mixin.MinecraftInvoker;
 import dev.xorclient.module.Module;
 import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.ModuleTab;
+import dev.xorclient.module.setting.BooleanSetting;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.NumberSetting;
+import dev.xorclient.util.SlotSwaps;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -25,11 +27,13 @@ public final class SpearLunge extends Module {
 	}
 
 	private final NumberSetting delay;
+	private final BooleanSetting leftClickMode;
 	private final KeybindSetting lungeKeybind;
 	private State state = State.IDLE;
 	private int targetSlot = -1;
 	private int originalSlot = -1;
 	private int ticksWaited;
+	private boolean fromClick;
 	private boolean attackKeyHeld;
 	private InputConstants.Key pressedKey;
 
@@ -38,7 +42,9 @@ public final class SpearLunge extends Module {
 				"Automatically swaps to your spear and attacks to lunge forward, then returns to your original slot.",
 				ModuleTab.COMBAT);
 		this.delay = addSetting(new NumberSetting("Delay ticks", 1.0, 1.0, 10.0, 1.0));
+		this.leftClickMode = addSetting(new BooleanSetting("Lunge with left click", false));
 		this.lungeKeybind = addSetting(new KeybindSetting("Lunge Keybind", InputConstants.KEY_G, true, false));
+		this.lungeKeybind.setDisabledWhen(() -> leftClickMode.isEnabled());
 		this.lungeKeybind.setOnPress(this::triggerLunge);
 		addSetting(new KeybindSetting("Keybind"));
 	}
@@ -77,8 +83,15 @@ public final class SpearLunge extends Module {
 		} else if (state == State.HOLD) {
 			ticksWaited++;
 			if (ticksWaited >= delayTicks()) {
-				releaseAttackKey(client);
-				player.getInventory().setSelectedSlot(originalSlot);
+				if (fromClick) {
+					if (player.getInventory().getSelectedSlot() == targetSlot) {
+						player.getInventory().setSelectedSlot(originalSlot);
+					}
+				} else {
+					releaseAttackKey(client);
+					player.getInventory().setSelectedSlot(originalSlot);
+				}
+				fromClick = false;
 				state = State.IDLE;
 			}
 		}
@@ -86,6 +99,53 @@ public final class SpearLunge extends Module {
 
 	public boolean isSwapActive() {
 		return state != State.IDLE;
+	}
+
+	/**
+	 * Called by the mixin when the player attacks, so the lunge can ride on the left click.
+	 */
+	public static void onUserAttack(Minecraft client) {
+		if (client == null) {
+			return;
+		}
+		ModuleManager manager = XorClientClient.getModuleManager();
+		if (manager == null) {
+			return;
+		}
+		SpearLunge spearLunge = manager.getModule(SpearLunge.class);
+		if (spearLunge == null) {
+			return;
+		}
+		spearLunge.handleUserAttack(client);
+	}
+
+	private void handleUserAttack(Minecraft client) {
+		if (!isEnabled() || !leftClickMode.isEnabled()) {
+			return;
+		}
+		if (state != State.IDLE) {
+			return;
+		}
+		if (client.player == null || client.screen != null) {
+			return;
+		}
+		int spearSlot = findSpearSlot(client.player);
+		if (spearSlot == -1) {
+			return;
+		}
+		int current = client.player.getInventory().getSelectedSlot();
+		if (spearSlot == current) {
+			return;
+		}
+		if (SlotSwaps.isBusy()) {
+			return;
+		}
+		originalSlot = current;
+		targetSlot = spearSlot;
+		client.player.getInventory().setSelectedSlot(spearSlot);
+		fromClick = true;
+		ticksWaited = 0;
+		state = State.HOLD;
 	}
 
 	/**
@@ -97,15 +157,7 @@ public final class SpearLunge extends Module {
 			return;
 		}
 		LocalPlayer player = client.player;
-		int target = -1;
-		for (int slot = 0; slot < 9; slot++) {
-			ItemStack stack = player.getInventory().getItem(slot);
-			String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
-			if (name.contains("spear") || name.contains("trident")) {
-				target = slot;
-				break;
-			}
-		}
+		int target = findSpearSlot(player);
 		int current = player.getInventory().getSelectedSlot();
 		if (target != -1 && target != current) {
 			startSwap(target, current);
@@ -116,7 +168,7 @@ public final class SpearLunge extends Module {
 		if (state != State.IDLE) {
 			return;
 		}
-		if (isMaceSwapHolding()) {
+		if (SlotSwaps.isBusy()) {
 			return;
 		}
 		targetSlot = target;
@@ -125,17 +177,19 @@ public final class SpearLunge extends Module {
 		state = State.ATTACK;
 	}
 
-	private int delayTicks() {
-		return (int) Math.max(1.0, Math.round(delay.getValue()));
+	private int findSpearSlot(LocalPlayer player) {
+		for (int slot = 0; slot < 9; slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
+			if (name.contains("spear") || name.contains("trident")) {
+				return slot;
+			}
+		}
+		return -1;
 	}
 
-	private boolean isMaceSwapHolding() {
-		ModuleManager manager = XorClientClient.getModuleManager();
-		if (manager == null) {
-			return false;
-		}
-		MaceSwap maceSwap = manager.getModule(MaceSwap.class);
-		return maceSwap != null && maceSwap.isSwapActive();
+	private int delayTicks() {
+		return (int) Math.max(1.0, Math.round(delay.getValue()));
 	}
 
 	private void pressAttackKey(Minecraft client) {
@@ -169,6 +223,7 @@ public final class SpearLunge extends Module {
 				player.getInventory().setSelectedSlot(originalSlot);
 			}
 		}
+		fromClick = false;
 		state = State.IDLE;
 		targetSlot = -1;
 		originalSlot = -1;

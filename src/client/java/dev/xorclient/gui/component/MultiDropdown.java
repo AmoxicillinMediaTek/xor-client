@@ -24,6 +24,7 @@ public final class MultiDropdown implements Popup {
 	private final List<String> options;
 	private final Set<String> selected = new LinkedHashSet<>();
 	private boolean open;
+	private boolean disabled;
 	private Consumer<String> onToggle;
 
 	public MultiDropdown(List<String> options, Collection<String> selected) {
@@ -51,6 +52,17 @@ public final class MultiDropdown implements Popup {
 
 	public void setOnToggle(Consumer<String> onToggle) {
 		this.onToggle = onToggle;
+	}
+
+	public void setDisabled(boolean disabled) {
+		this.disabled = disabled;
+		if (disabled) {
+			open = false;
+		}
+	}
+
+	public boolean isDisabled() {
+		return disabled;
 	}
 
 	@Override
@@ -120,18 +132,26 @@ public final class MultiDropdown implements Popup {
 		if (w <= 0f || h <= 0f) {
 			return;
 		}
-		boolean hovered = contains(mouseX, mouseY);
+		boolean hovered = contains(mouseX, mouseY) && !disabled;
 		int borderColor = open || hovered ? Theme.ACCENT_BORDER : Theme.FIELD_BORDER;
 		int fillColor = open || hovered ? Theme.FIELD_HOVER : Theme.FIELD;
+		int textColor = Theme.TEXT;
+		int chevronColor = Theme.TEXT_MUTED;
+		if (disabled) {
+			borderColor = Draw.dim(borderColor);
+			fillColor = Draw.dim(fillColor);
+			textColor = Draw.dim(textColor);
+			chevronColor = Draw.dim(chevronColor);
+		}
 		Draw.roundedBorder(graphics, x, y, w, h, 6f, 1f, borderColor, fillColor);
 
 		float pad = Math.max(6f, h * 0.36f);
 		float chevronSize = Math.min(h * 0.46f, 12f);
 		float textMax = Math.max(4f, w - pad * 2f - chevronSize - 2f);
 		String label = Draw.truncate(font, buttonLabel(), textMax, false);
-		Draw.text(graphics, font, label, x + pad, Theme.centeredTextY(y, h, font.lineHeight), Theme.TEXT, false);
+		Draw.text(graphics, font, label, x + pad, Theme.centeredTextY(y, h, font.lineHeight), textColor, false);
 		Icons.draw(graphics, Icon.CHEVRON_DOWN, x + w - pad - chevronSize / 2f, y + h / 2f, chevronSize,
-				Theme.TEXT_MUTED);
+				chevronColor);
 	}
 
 	@Override
@@ -192,6 +212,10 @@ public final class MultiDropdown implements Popup {
 
 	@Override
 	public boolean mouseClicked(Font font, double mx, double my, int button, int screenW, int screenH) {
+		if (disabled) {
+			open = false;
+			return false;
+		}
 		if (button != 0) {
 			if (open) {
 				open = false;

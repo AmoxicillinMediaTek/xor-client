@@ -40,6 +40,14 @@ public final class Draw {
 		return (alpha << 24) | (color & 0x00FFFFFF);
 	}
 
+	/**
+	 * Scales the alpha of a color down, used for greyed out settings.
+	 */
+	public static int dim(int color) {
+		int alpha = (color >>> 24) & 0xFF;
+		return withAlpha(color, Math.round(alpha * 0.4f));
+	}
+
 	public static void roundedRect(GuiGraphics graphics, float x, float y, float w, float h, float radius, int color) {
 		roundedRect(graphics, x, y, w, h, radius, color, true, true, true, true);
 	}

@@ -8,6 +8,7 @@ import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.ModeSetting;
 import dev.xorclient.module.setting.MultiSelectSetting;
 import dev.xorclient.module.setting.NumberSetting;
+import dev.xorclient.util.TargetCategories;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -15,12 +16,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.ambient.AmbientCreature;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.decoration.HangingEntity;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -175,6 +171,14 @@ public final class AutoAttack extends Module {
 		EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(player, eye, end, box,
 				entity -> !entity.isSpectator() && entity.canBeHitByProjectile(), reach * reach);
 		if (entityHit == null) {
+			// Fall back to the crosshair target, so the Hitbox module works here too.
+			HitResult crosshair = client.hitResult;
+			if (crosshair instanceof EntityHitResult crosshairHit) {
+				Vec3 location = crosshairHit.getLocation();
+				if (eye.distanceToSqr(location) <= reach * reach) {
+					return crosshairHit.getEntity();
+				}
+			}
 			return null;
 		}
 		HitResult blockHit = player.pick(reach, 1.0f, false);
@@ -204,17 +208,13 @@ public final class AutoAttack extends Module {
 		if (target.getRootVehicle() == player.getRootVehicle()) {
 			return false;
 		}
-		if (target instanceof Player && targets.isSelected(TARGET_PLAYERS)) {
+		if (targets.isSelected(TARGET_PLAYERS) && TargetCategories.isPlayer(target, player)) {
 			return true;
 		}
-		if (target instanceof Monster && targets.isSelected(TARGET_MOBS)) {
+		if (targets.isSelected(TARGET_MOBS) && TargetCategories.isMob(target)) {
 			return true;
 		}
-		if ((target instanceof Animal || target instanceof WaterAnimal || target instanceof AmbientCreature)
-				&& targets.isSelected(TARGET_ANIMALS)) {
-			if (target instanceof TamableAnimal tamable && tamable.isOwnedBy(player)) {
-				return false;
-			}
+		if (targets.isSelected(TARGET_ANIMALS) && TargetCategories.isAnimal(target, player)) {
 			return true;
 		}
 		return false;

@@ -43,6 +43,7 @@ public final class XorClientScreen extends Screen {
 	private static final long TOOLTIP_DELAY_NANOS = 300_000_000L;
 
 	private final ModuleManager manager;
+	private final Screen parent;
 	private ModuleTab activeTab;
 	private boolean settingsOpen;
 	private Module settingsModule;
@@ -130,13 +131,33 @@ public final class XorClientScreen extends Screen {
 	private boolean swallowNextChar;
 
 	public XorClientScreen(ModuleManager manager) {
+		this(manager, null);
+	}
+
+	public XorClientScreen(ModuleManager manager, Screen parent) {
 		super(Theme.text("XOR Client"));
 		this.manager = manager;
+		this.parent = parent;
 		this.activeTab = defaultTab();
+	}
+
+	/**
+	 * The screen the GUI returns to when it closes, null when it was opened in a world.
+	 */
+	public Screen getParent() {
+		return parent;
 	}
 
 	private ModuleTab defaultTab() {
 		List<ModuleTab> available = manager.getTabs();
+		String lastTabId = manager.getLastTabId();
+		if (lastTabId != null && !lastTabId.isEmpty()) {
+			for (ModuleTab tab : available) {
+				if (tab.getId().equals(lastTabId)) {
+					return tab;
+				}
+			}
+		}
 		if (available.contains(ModuleTab.PLAYER)) {
 			return ModuleTab.PLAYER;
 		}
@@ -482,6 +503,8 @@ public final class XorClientScreen extends Screen {
 
 	private void switchTab(ModuleTab tab) {
 		activeTab = tab;
+		manager.setLastTabId(tab.getId());
+		manager.save();
 		closeSettings();
 		resetTooltip();
 		scrollView.setScroll(0f);
@@ -532,6 +555,7 @@ public final class XorClientScreen extends Screen {
 			} else if (setting instanceof NumberSetting numberSetting) {
 				Slider slider = new Slider(numberSetting.getMin(), numberSetting.getMax(), numberSetting.getStep(),
 						numberSetting.getValue());
+				slider.setZeroLabel(numberSetting.getZeroLabel());
 				slider.setOnValue(numberSetting::setValue);
 				entry.widget = slider;
 			} else if (setting instanceof MultiSelectSetting multiSetting) {
@@ -699,6 +723,7 @@ public final class XorClientScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		updateDisabledStates();
 		if (settingsOpen) {
 			layoutSettings();
 		} else {
@@ -771,8 +796,40 @@ public final class XorClientScreen extends Screen {
 		tooltipHoverStartNanos = 0L;
 	}
 
+	/**
+	 * Greys out settings that are currently disabled and stops them from taking input.
+	 */
+	private void updateDisabledStates() {
+		for (SettingEntry entry : settingEntries) {
+			boolean disabled = entry.setting.isDisabled();
+			Object widget = entry.widget;
+			if (widget instanceof Toggle toggle) {
+				toggle.setDisabled(disabled);
+			} else if (widget instanceof Dropdown dropdown) {
+				dropdown.setDisabled(disabled);
+			} else if (widget instanceof MultiDropdown multi) {
+				multi.setDisabled(disabled);
+			} else if (widget instanceof Keybind keybind) {
+				keybind.setDisabled(disabled);
+			} else if (widget instanceof Slider slider) {
+				slider.setDisabled(disabled);
+			}
+			if (disabled && activeKeybind != null && activeKeybind == entry.widget) {
+				activeKeybind.setListening(false);
+				activeKeybind = null;
+			}
+		}
+	}
+
 	@Override
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		if (minecraft != null && minecraft.level == null) {
+			try {
+				renderPanorama(graphics, partialTick);
+			} catch (Throwable throwable) {
+				graphics.fillGradient(0, 0, width, height, 0xFF0A1F1C, 0xFF06100F);
+			}
+		}
 		graphics.fill(0, 0, width, height, 0x66000000);
 	}
 
@@ -960,8 +1017,9 @@ public final class XorClientScreen extends Screen {
 			float padX = Draw.clamp(cardH * 0.28f, 10f, 16f);
 			float nameX = entry.card.getX() + padX;
 			float maxNameW = Math.max(20f, entry.widgetLeft - Theme.PAD * 2f - nameX);
+			int nameColor = entry.setting.isDisabled() ? Draw.dim(Theme.TEXT) : Theme.TEXT;
 			Draw.textTruncated(graphics, font, entry.setting.getName(), nameX,
-					Theme.centeredTextY(entry.card.getY(), cardH, lineHeight), maxNameW, Theme.TEXT, true);
+					Theme.centeredTextY(entry.card.getY(), cardH, lineHeight), maxNameW, nameColor, true);
 			Object widget = entry.widget;
 			if (widget instanceof Toggle toggle) {
 				if (entry.setting instanceof BooleanSetting booleanSetting) {
@@ -1097,7 +1155,8 @@ public final class XorClientScreen extends Screen {
 			pressY = my;
 			pressScroll = scrollView.getScroll();
 			pressedSetting = row;
-			pressOnSettingWidget = row != null && row.widget != null && widgetContains(row.widget, mx, my);
+			pressOnSettingWidget = row != null && row.widget != null && !row.setting.isDisabled()
+					&& widgetContains(row.widget, mx, my);
 			if (pressOnSettingWidget && row.widget instanceof Slider slider) {
 				slider.mousePressed(mx, my, button);
 				draggingSlider = slider;
@@ -1109,6 +1168,9 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private void activateSettingWidget(SettingEntry entry, double mx, double my, int button) {
+		if (entry.setting.isDisabled()) {
+			return;
+		}
 		Object widget = entry.widget;
 		if (widget instanceof Toggle toggle && entry.setting instanceof BooleanSetting booleanSetting) {
 			if (toggle.contains(mx, my)) {
@@ -1341,10 +1403,18 @@ public final class XorClientScreen extends Screen {
 
 	@Override
 	public void onClose() {
+		closeGui();
+	}
+
+	/**
+	 * Every way of leaving the GUI goes through here, so it always returns to the screen
+	 * the GUI was opened from.
+	 */
+	public void closeGui() {
 		cancelKeybindListening();
 		openDropdown = null;
 		if (minecraft != null) {
-			minecraft.setScreen(null);
+			minecraft.setScreen(parent);
 		}
 	}
 }
