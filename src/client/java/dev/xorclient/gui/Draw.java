@@ -249,22 +249,22 @@ public final class Draw {
 				(int) Math.ceil(y + h));
 	}
 
-	public static int textWidth(Font font, String text) {
+	public static int textWidth(Font font, String text, boolean bold) {
 		if (text == null || text.isEmpty()) {
 			return 0;
 		}
-		return font.width(Theme.text(text));
+		return font.width(Theme.text(text, bold));
 	}
 
-	public static String truncate(Font font, String text, float maxWidth) {
+	public static String truncate(Font font, String text, float maxWidth, boolean bold) {
 		if (text == null || text.isEmpty()) {
 			return "";
 		}
-		if (textWidth(font, text) <= maxWidth) {
+		if (textWidth(font, text, bold) <= maxWidth) {
 			return text;
 		}
 		String ellipsis = "...";
-		int ellipsisWidth = textWidth(font, ellipsis);
+		int ellipsisWidth = textWidth(font, ellipsis, bold);
 		if (maxWidth <= ellipsisWidth) {
 			return ellipsis;
 		}
@@ -272,7 +272,7 @@ public final class Draw {
 		int high = text.length();
 		while (low < high) {
 			int mid = (low + high + 1) >>> 1;
-			if (textWidth(font, text.substring(0, mid)) + ellipsisWidth <= maxWidth) {
+			if (textWidth(font, text.substring(0, mid), bold) + ellipsisWidth <= maxWidth) {
 				low = mid;
 			} else {
 				high = mid - 1;
@@ -285,30 +285,31 @@ public final class Draw {
 		return text.substring(0, end) + ellipsis;
 	}
 
-	public static void text(GuiGraphics graphics, Font font, String text, float x, float y, int color) {
+	public static void text(GuiGraphics graphics, Font font, String text, float x, float y, int color, boolean bold) {
 		if (text == null || text.isEmpty()) {
 			return;
 		}
-		graphics.drawString(font, Theme.text(text), Math.round(x), Math.round(y), color, false);
+		graphics.drawString(font, Theme.text(text, bold), Math.round(x), Math.round(y), color, false);
 	}
 
 	public static void textTruncated(GuiGraphics graphics, Font font, String text, float x, float y, float maxWidth,
-			int color) {
-		text(graphics, font, truncate(font, text, maxWidth), x, y, color);
+			int color, boolean bold) {
+		text(graphics, font, truncate(font, text, maxWidth, bold), x, y, color, bold);
 	}
 
-	public static void centered(GuiGraphics graphics, Font font, String text, float centerX, float y, int color) {
+	public static void centered(GuiGraphics graphics, Font font, String text, float centerX, float y, int color,
+			boolean bold) {
 		if (text == null || text.isEmpty()) {
 			return;
 		}
-		int width = textWidth(font, text);
-		text(graphics, font, text, centerX - width / 2f, y, color);
+		int width = textWidth(font, text, bold);
+		text(graphics, font, text, centerX - width / 2f, y, color, bold);
 	}
 
 	public static void centeredTruncated(GuiGraphics graphics, Font font, String text, float centerX, float y,
-			float maxWidth, int color) {
-		String shown = truncate(font, text, maxWidth);
-		int width = textWidth(font, shown);
-		text(graphics, font, shown, centerX - width / 2f, y, color);
+			float maxWidth, int color, boolean bold) {
+		String shown = truncate(font, text, maxWidth, bold);
+		int width = textWidth(font, shown, bold);
+		text(graphics, font, shown, centerX - width / 2f, y, color, bold);
 	}
 }

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.xorclient.gui.XorClientScreen;
 import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.impl.AutoRespawn;
+import dev.xorclient.module.impl.Gui;
 import dev.xorclient.module.impl.NoEntityInteract;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -25,6 +26,7 @@ public final class XorClientClient implements ClientModInitializer {
 		moduleManager = new ModuleManager();
 		moduleManager.register(new AutoRespawn());
 		moduleManager.register(new NoEntityInteract());
+		moduleManager.register(new Gui());
 		moduleManager.load();
 
 		openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(

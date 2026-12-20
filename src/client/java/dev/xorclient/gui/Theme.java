@@ -1,6 +1,5 @@
 package dev.xorclient.gui;
 
-import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
@@ -13,11 +12,19 @@ public final class Theme {
 	private Theme() {
 	}
 
-	public static final float FONT_SIZE = 7.0f;
+	public static final String FONT_MINECRAFT = "Minecraft";
+	public static final String FONT_JETBRAINS_MONO = "JetBrains Mono";
+	public static final String FONT_ROBOTO_MONO = "Roboto Mono";
+
 	public static final float PAD = 4.0f;
 
-	private static final FontDescription GUI_FONT = new FontDescription.Resource(
+	private static final FontDescription JETBRAINS_MONO_FONT = new FontDescription.Resource(
 			Identifier.fromNamespaceAndPath("xorclient", "jetbrains"));
+	private static final FontDescription ROBOTO_MONO_FONT = new FontDescription.Resource(
+			Identifier.fromNamespaceAndPath("xorclient", "robotomono"));
+	private static FontDescription activeFont;
+	private static Runnable fontChangeListener = () -> {
+	};
 
 	public static final int ACCENT = 0xFF34D399;
 	public static final int ACCENT_SOFT = 0x2E34D399;
@@ -65,21 +72,56 @@ public final class Theme {
 	public static final int SCROLLBAR = 0x59FFFFFF;
 
 	/**
-	 * All GUI text must be built through this helper so it uses the bundled
-	 * JetBrains Mono Bold font (with the vanilla fallback declared in jetbrains.json).
+	 * Sets the active GUI font option. A missing or unknown option falls back to vanilla.
 	 */
-	public static Component text(String value) {
-		return Component.literal(value == null ? "" : value).setStyle(Style.EMPTY.withFont(GUI_FONT));
+	public static void setGuiFont(String option) {
+		FontDescription next;
+		if (FONT_JETBRAINS_MONO.equals(option)) {
+			next = JETBRAINS_MONO_FONT;
+		} else if (FONT_ROBOTO_MONO.equals(option)) {
+			next = ROBOTO_MONO_FONT;
+		} else {
+			next = null;
+		}
+		boolean changed = next == null ? activeFont != null : !next.equals(activeFont);
+		activeFont = next;
+		if (changed) {
+			fontChangeListener.run();
+		}
+	}
+
+	public static void setFontChangeListener(Runnable listener) {
+		fontChangeListener = listener == null ? () -> {
+		} : listener;
+	}
+
+	public static void removeFontChangeListener(Runnable listener) {
+		if (listener != null && fontChangeListener == listener) {
+			fontChangeListener = () -> {
+			};
+		}
 	}
 
 	/**
-	 * Real line height of the GUI font. JetBrains Mono's ascender + descender is
-	 * 1.32 em, which is 9.24 px at size 7; round up so descenders never clip while
-	 * staying close to vanilla's 9 px line box.
+	 * All GUI text must be built through this helper. Vanilla uses the plain
+	 * Minecraft font (with bold only where requested); custom fonts never apply
+	 * synthetic bold because the bundled files are already Bold.
 	 */
-	public static int lineHeight(Font font) {
-		int measured = (int) Math.ceil(FONT_SIZE * 1.32f);
-		return Math.max(font.lineHeight, measured);
+	public static Component text(String value, boolean bold) {
+		Style style;
+		if (activeFont == null) {
+			style = Style.EMPTY.withBold(bold);
+		} else {
+			style = Style.EMPTY.withFont(activeFont);
+		}
+		return Component.literal(value == null ? "" : value).setStyle(style);
+	}
+
+	/**
+	 * Preferred alias for non-bold GUI text.
+	 */
+	public static Component text(String value) {
+		return text(value, false);
 	}
 
 	/**

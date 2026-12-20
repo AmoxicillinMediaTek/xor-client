@@ -32,7 +32,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
 
 public final class XorClientScreen extends Screen {
 	private static final double DRAG_THRESHOLD = 4.0;
@@ -85,7 +84,8 @@ public final class XorClientScreen extends Screen {
 	private float dividerY;
 	private float sectionY;
 	private float sectionH;
-	private int lineHeight = 10;
+	private int lineHeight = 9;
+	private final Runnable fontListener = this::onActiveFontChanged;
 
 	// Components
 	private final List<Tab> tabs = new ArrayList<>();
@@ -123,7 +123,7 @@ public final class XorClientScreen extends Screen {
 	private boolean swallowNextChar;
 
 	public XorClientScreen(ModuleManager manager) {
-		super(Component.literal("XOR Client"));
+		super(Theme.text("XOR Client"));
 		this.manager = manager;
 		List<ModuleTab> available = manager.getTabs();
 		this.activeTab = available.isEmpty() ? ModuleTab.PLAYER : available.get(0);
@@ -168,6 +168,7 @@ public final class XorClientScreen extends Screen {
 
 	@Override
 	protected void init() {
+		Theme.setFontChangeListener(fontListener);
 		openDropdown = null;
 		cancelKeybindListening();
 		draggingSlider = null;
@@ -216,7 +217,7 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private void computeLayout() {
-		lineHeight = Theme.lineHeight(font);
+		lineHeight = font.lineHeight;
 		float t = Draw.clamp((width - 360f) / (1100f - 360f), 0f, 1f);
 		float widthPercent = Draw.lerp(0.94f, 0.60f, t);
 		panelW = width * widthPercent;
@@ -713,7 +714,7 @@ public final class XorClientScreen extends Screen {
 	private void renderSidebar(GuiGraphics graphics, int mouseX, int mouseY) {
 		Icons.xLogo(graphics, sidebarCenterX, logoCenterY, logoSize, Theme.ACCENT, Theme.TEXT);
 		float titleMax = Math.max(20f, sidebarW - Draw.clamp(sidebarW * 0.18f, 10f, 22f));
-		Draw.centeredTruncated(graphics, font, "XOR Client", sidebarCenterX, titleY, titleMax, Theme.TEXT);
+		Draw.centeredTruncated(graphics, font, "XOR Client", sidebarCenterX, titleY, titleMax, Theme.TEXT, true);
 		for (Tab tab : tabs) {
 			tab.render(graphics, font, mouseX, mouseY);
 		}
@@ -746,7 +747,7 @@ public final class XorClientScreen extends Screen {
 			String message = query.isEmpty() ? "No modules in this tab." : "No modules match your search.";
 			Draw.centeredTruncated(graphics, font, message, scrollView.getX() + scrollView.getWidth() / 2f,
 					Theme.centeredTextY(scrollView.getY(), scrollView.getHeight(), lineHeight),
-					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED);
+					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED, false);
 			return;
 		}
 
@@ -773,9 +774,10 @@ public final class XorClientScreen extends Screen {
 		float scaledTitleH = lineHeight * titleScale;
 		float blockH = scaledTitleH + 2f + lineHeight;
 		float blockY = contentTop + (headerTile - blockH) / 2f;
-		String shownTitle = Draw.truncate(font, fullTitle, titleMax / titleScale);
-		new Label(shownTitle, Theme.TEXT).renderScaled(graphics, font, titleX, blockY, titleScale);
-		Draw.textTruncated(graphics, font, subtitle, titleX, blockY + scaledTitleH + 2f, titleMax, Theme.TEXT_MUTED);
+		String shownTitle = Draw.truncate(font, fullTitle, titleMax / titleScale, true);
+		new Label(shownTitle, Theme.TEXT, true).renderScaled(graphics, font, titleX, blockY, titleScale);
+		Draw.textTruncated(graphics, font, subtitle, titleX, blockY + scaledTitleH + 2f, titleMax, Theme.TEXT_MUTED,
+				false);
 	}
 
 	private void renderSectionHeader(GuiGraphics graphics, String title, int count) {
@@ -784,8 +786,8 @@ public final class XorClientScreen extends Screen {
 		float textX = contentX + dotRadius * 2f + Theme.PAD * 2f;
 		Draw.fillCircle(graphics, contentX + dotRadius + Theme.PAD, centerY, dotRadius, Theme.ACCENT);
 		float textY = Theme.centeredTextY(sectionY, sectionH, lineHeight);
-		Draw.text(graphics, font, title, textX, textY, Theme.TEXT);
-		float titleW = Draw.textWidth(font, title);
+		Draw.text(graphics, font, title, textX, textY, Theme.TEXT, true);
+		float titleW = Draw.textWidth(font, title, true);
 		drawBadge(graphics, textX + titleW + 8f, sectionY, String.valueOf(count));
 	}
 
@@ -796,9 +798,9 @@ public final class XorClientScreen extends Screen {
 		try {
 			entry.iconTile.render(graphics);
 			Draw.textTruncated(graphics, font, entry.module.getName(), entry.textX, entry.nameY, entry.textMaxW,
-					Theme.TEXT);
+					Theme.TEXT, true);
 			Draw.textTruncated(graphics, font, entry.module.getDescription(), entry.textX, entry.descY,
-					entry.textMaxW, Theme.TEXT_MUTED);
+					entry.textMaxW, Theme.TEXT_MUTED, false);
 			entry.toggle.render(graphics);
 			renderSettingsButton(graphics, entry.settingsX, entry.settingsY, entry.settingsW, entry.settingsH,
 					mouseX, mouseY);
@@ -819,9 +821,9 @@ public final class XorClientScreen extends Screen {
 
 	private void drawBadge(GuiGraphics graphics, float x, float y, String text) {
 		float h = Theme.textBoxHeight(lineHeight);
-		float w = Draw.textWidth(font, text) + 14f;
+		float w = Draw.textWidth(font, text, true) + 14f;
 		Draw.roundedRect(graphics, x, y, w, h, Math.min(h * 0.36f, 5f), Theme.ACCENT_BADGE);
-		Draw.centered(graphics, font, text, x + w / 2f, Theme.centeredTextY(y, h, lineHeight), Theme.ACCENT);
+		Draw.centered(graphics, font, text, x + w / 2f, Theme.centeredTextY(y, h, lineHeight), Theme.ACCENT, true);
 	}
 
 	private void renderSettings(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -844,7 +846,7 @@ public final class XorClientScreen extends Screen {
 			Draw.centeredTruncated(graphics, font, "No settings available.",
 					scrollView.getX() + scrollView.getWidth() / 2f,
 					Theme.centeredTextY(scrollView.getY(), scrollView.getHeight(), lineHeight),
-					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED);
+					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED, false);
 			return;
 		}
 
@@ -875,7 +877,7 @@ public final class XorClientScreen extends Screen {
 			float nameX = entry.card.getX() + padX;
 			float maxNameW = Math.max(20f, entry.widgetLeft - Theme.PAD * 2f - nameX);
 			Draw.textTruncated(graphics, font, entry.setting.getName(), nameX,
-					Theme.centeredTextY(entry.card.getY(), cardH, lineHeight), maxNameW, Theme.TEXT);
+					Theme.centeredTextY(entry.card.getY(), cardH, lineHeight), maxNameW, Theme.TEXT, true);
 			Object widget = entry.widget;
 			if (widget instanceof Toggle toggle) {
 				if (entry.setting instanceof BooleanSetting booleanSetting) {
@@ -898,7 +900,7 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private float fitTitleScale(String text, float maxWidth) {
-		float natural = Draw.textWidth(font, text);
+		float natural = Draw.textWidth(font, text, true);
 		if (natural <= 0f) {
 			return TITLE_MAX_SCALE;
 		}
@@ -1070,15 +1072,17 @@ public final class XorClientScreen extends Screen {
 					activateSettingWidget(pressedSetting, mx, my, button);
 				}
 			} else if (pressedMain != null) {
-				boolean onSettingsBtn = pointInRect(mx, my, pressedMain.settingsX, pressedMain.settingsY,
-						pressedMain.settingsW, pressedMain.settingsH);
+				MainEntry entry = pressedMain;
+				boolean onSettingsBtn = pointInRect(mx, my, entry.settingsX, entry.settingsY, entry.settingsW,
+						entry.settingsH);
 				if (pressOnSettingsButton) {
 					if (onSettingsBtn) {
-						openSettings(pressedMain.module);
+						openSettings(entry.module);
 					}
-				} else if (pressedMain.card.contains(mx, my) && !onSettingsBtn) {
-					pressedMain.module.toggle();
-					pressedMain.toggle.setValue(pressedMain.module.isEnabled());
+				} else if (entry.card.contains(mx, my) && !onSettingsBtn) {
+					Module module = entry.module;
+					module.toggle();
+					toggleFor(module).setValue(module.isEnabled());
 				}
 			}
 		}
@@ -1207,6 +1211,18 @@ public final class XorClientScreen extends Screen {
 			return true;
 		}
 		return false;
+	}
+
+	@Override
+	public void removed() {
+		Theme.removeFontChangeListener(fontListener);
+		super.removed();
+	}
+
+	private void onActiveFontChanged() {
+		if (minecraft != null && minecraft.screen == this) {
+			rebuildWidgets();
+		}
 	}
 
 	@Override

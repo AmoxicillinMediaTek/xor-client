@@ -1,0 +1,16 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "xorclient:RobotoMono-Bold.ttf",
+      "size": 6.75,
+      "oversample": 4.0,
+      "shift": [0, 0],
+      "skip": ""
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

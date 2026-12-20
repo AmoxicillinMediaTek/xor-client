@@ -5,6 +5,7 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 ## Features
 
 - Responsive in-game menu with a live world background, list and grid module views, live search, and per-module settings.
+- **Settings** tab with a **GUI** module offering three font options: **Minecraft** (default), **JetBrains Mono**, and **Roboto Mono**. Font changes apply to the whole interface immediately.
 - **AutoRespawn** — automatically respawns you after death, getting you back into action faster.
 - **NoEntityInteract** — prevents interaction with entities you don't want to click, like armor stands during combat. Modes: Only blocks, Only pickaxe, Ignore sword, Ignore axe.
 - Config is saved automatically to `config/xorclient.json` (enabled states, modes, and keybinds).
@@ -34,4 +35,7 @@ The project builds automatically on GitHub Actions; the jar is uploaded as the `
 
 MIT
 
-The XOR Client GUI uses **JetBrains Mono** Bold (SIL Open Font License 1.1); see `src/main/resources/assets/xorclient/font/OFL.txt`.
+The XOR Client GUI defaults to the vanilla Minecraft font and optionally bundles:
+
+- **JetBrains Mono** Bold — SIL Open Font License 1.1; see `src/main/resources/assets/xorclient/font/OFL.txt`.
+- **Roboto Mono** Bold — Apache License 2.0; see `src/main/resources/assets/xorclient/font/LICENSE-RobotoMono.txt`.

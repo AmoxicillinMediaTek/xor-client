@@ -73,9 +73,9 @@ public final class Tab {
 			Icons.draw(graphics, tab.getIcon(), iconCenterX, centerY, iconSize, iconColor);
 			float labelX = iconCenterX + iconSize * 0.5f + h * 0.22f;
 			float maxWidth = x + w - labelX - h * 0.18f;
-			int lineHeight = Theme.lineHeight(font);
-			Draw.textTruncated(graphics, font, tab.getTitle(), labelX, Theme.centeredTextY(y, h, lineHeight), maxWidth,
-					selected ? Theme.TEXT : Theme.TEXT_MUTED);
+			Draw.textTruncated(graphics, font, tab.getTitle(), labelX,
+					Theme.centeredTextY(y, h, font.lineHeight), maxWidth,
+					selected ? Theme.TEXT : Theme.TEXT_MUTED, selected);
 		}
 	}
 }

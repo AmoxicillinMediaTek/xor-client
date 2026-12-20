@@ -12,6 +12,7 @@ public final class Icons {
 	public static void draw(GuiGraphics graphics, Icon icon, float cx, float cy, float size, int color) {
 		switch (icon) {
 			case PERSON -> person(graphics, cx, cy, size, color);
+			case GEAR -> gear(graphics, cx, cy, size, color);
 			case LIST -> list(graphics, cx, cy, size, color);
 			case GRID -> grid(graphics, cx, cy, size, color);
 			case SEARCH -> search(graphics, cx, cy, size, color);
@@ -25,6 +26,22 @@ public final class Icons {
 		Draw.fillCircle(graphics, cx, cy - s * 0.18f, s * 0.17f, color);
 		Draw.fillCircleClipped(graphics, cx, cy + s * 0.33f, s * 0.31f, Float.NEGATIVE_INFINITY, cy + s * 0.37f,
 				color);
+	}
+
+	private static void gear(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float ringRadius = s * 0.29f;
+		float ringThickness = Math.max(1.4f, s * 0.15f);
+		Draw.ringCircle(graphics, cx, cy, ringRadius, ringThickness, color);
+		float toothInner = s * 0.24f;
+		float toothOuter = s * 0.46f;
+		float toothThickness = Math.max(1.3f, s * 0.15f);
+		for (int i = 0; i < 8; i++) {
+			double angle = i * Math.PI / 4.0;
+			float dx = (float) Math.cos(angle);
+			float dy = (float) Math.sin(angle);
+			Draw.thickLine(graphics, cx + dx * toothInner, cy + dy * toothInner, cx + dx * toothOuter,
+					cy + dy * toothOuter, toothThickness, color);
+		}
 	}
 
 	private static void list(GuiGraphics graphics, float cx, float cy, float s, int color) {

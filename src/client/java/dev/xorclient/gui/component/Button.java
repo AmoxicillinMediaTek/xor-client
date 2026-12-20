@@ -26,6 +26,7 @@ public final class Button {
 	private String label;
 	private float iconSize = 16f;
 	private boolean active;
+	private boolean bold;
 	private Runnable action;
 
 	public void setBounds(float x, float y, float w, float h) {
@@ -70,9 +71,10 @@ public final class Button {
 		this.iconSize = iconSize;
 	}
 
-	public void setLabel(String label, int textColor) {
+	public void setLabel(String label, int textColor, boolean bold) {
 		this.label = label;
 		this.textColor = textColor;
+		this.bold = bold;
 	}
 
 	public void setActive(boolean active) {
@@ -130,20 +132,19 @@ public final class Button {
 		}
 
 		float centerY = y + h / 2f;
-		int lineHeight = Theme.lineHeight(font);
-		float textY = Theme.centeredTextY(y, h, lineHeight);
+		float textY = Theme.centeredTextY(y, h, font.lineHeight);
 		if (icon != null && label != null) {
 			float gap = h * 0.18f;
-			float textWidth = Draw.textWidth(font, label);
+			float textWidth = Draw.textWidth(font, label, bold);
 			float total = iconSize + gap + textWidth;
 			float startX = x + (w - total) / 2f;
 			Icons.draw(graphics, icon, startX + iconSize / 2f, centerY, iconSize, ic);
 			Draw.textTruncated(graphics, font, label, startX + iconSize + gap, textY,
-					Math.max(0f, x + w - startX - iconSize - gap - 3f), tc);
+					Math.max(0f, x + w - startX - iconSize - gap - 3f), tc, bold);
 		} else if (icon != null) {
 			Icons.draw(graphics, icon, x + w / 2f, centerY, iconSize, ic);
 		} else if (label != null) {
-			Draw.centeredTruncated(graphics, font, label, x + w / 2f, textY, w - 8f, tc);
+			Draw.centeredTruncated(graphics, font, label, x + w / 2f, textY, w - 8f, tc, bold);
 		}
 	}
 }

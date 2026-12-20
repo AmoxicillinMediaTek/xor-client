@@ -3,7 +3,8 @@ package dev.xorclient.module;
 import dev.xorclient.gui.Icon;
 
 public enum ModuleTab {
-	PLAYER("Player", "Player tools and utilities.", Icon.PERSON);
+	PLAYER("Player", "Player tools and utilities.", Icon.PERSON),
+	SETTINGS("Settings", "XOR Client settings.", Icon.GEAR);
 
 	private final String title;
 	private final String subtitle;

@@ -1,17 +1,18 @@
 package dev.xorclient.gui.component;
 
 import dev.xorclient.gui.Draw;
-import dev.xorclient.gui.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 public final class Label {
 	private String text;
 	private int color;
+	private boolean bold;
 
-	public Label(String text, int color) {
+	public Label(String text, int color, boolean bold) {
 		this.text = text;
 		this.color = color;
+		this.bold = bold;
 	}
 
 	public String getText() {
@@ -30,28 +31,36 @@ public final class Label {
 		this.color = color;
 	}
 
+	public boolean isBold() {
+		return bold;
+	}
+
+	public void setBold(boolean bold) {
+		this.bold = bold;
+	}
+
 	public float width(Font font) {
-		return Draw.textWidth(font, text);
+		return Draw.textWidth(font, text, bold);
 	}
 
 	public float height(Font font) {
-		return Theme.lineHeight(font);
+		return font.lineHeight;
 	}
 
 	public void render(GuiGraphics graphics, Font font, float x, float y) {
-		Draw.text(graphics, font, text, x, y, color);
+		Draw.text(graphics, font, text, x, y, color, bold);
 	}
 
 	public void renderTruncated(GuiGraphics graphics, Font font, float x, float y, float maxWidth) {
-		Draw.textTruncated(graphics, font, text, x, y, maxWidth, color);
+		Draw.textTruncated(graphics, font, text, x, y, maxWidth, color, bold);
 	}
 
 	public void renderCentered(GuiGraphics graphics, Font font, float centerX, float y) {
-		Draw.centered(graphics, font, text, centerX, y, color);
+		Draw.centered(graphics, font, text, centerX, y, color, bold);
 	}
 
 	public void renderCenteredTruncated(GuiGraphics graphics, Font font, float centerX, float y, float maxWidth) {
-		Draw.centeredTruncated(graphics, font, text, centerX, y, maxWidth, color);
+		Draw.centeredTruncated(graphics, font, text, centerX, y, maxWidth, color, bold);
 	}
 
 	public void renderScaled(GuiGraphics graphics, Font font, float x, float y, float scale) {
@@ -59,7 +68,7 @@ public final class Label {
 		try {
 			graphics.pose().translate(x, y);
 			graphics.pose().scale(scale, scale);
-			graphics.drawString(font, Theme.text(text), 0, 0, color, false);
+			Draw.text(graphics, font, text, 0f, 0f, color, bold);
 		} finally {
 			graphics.pose().popMatrix();
 		}

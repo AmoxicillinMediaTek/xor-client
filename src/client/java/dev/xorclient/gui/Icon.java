@@ -2,6 +2,7 @@ package dev.xorclient.gui;
 
 public enum Icon {
 	PERSON,
+	GEAR,
 	LIST,
 	GRID,
 	SEARCH,

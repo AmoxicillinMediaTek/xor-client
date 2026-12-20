@@ -61,7 +61,7 @@ public final class Dropdown {
 	}
 
 	private float optionHeight(Font font) {
-		return Math.max(Theme.textBoxHeight(Theme.lineHeight(font)), h);
+		return Math.max(Theme.textBoxHeight(font.lineHeight), h);
 	}
 
 	/**
@@ -98,9 +98,8 @@ public final class Dropdown {
 		String label = options.isEmpty() ? "" : options.get(selected);
 		float chevronSize = Math.min(h * 0.46f, 12f);
 		float textMax = Math.max(4f, w - pad * 2f - chevronSize - 2f);
-		int lineHeight = Theme.lineHeight(font);
-		Draw.textTruncated(graphics, font, label, x + pad, Theme.centeredTextY(y, h, lineHeight), textMax,
-				Theme.TEXT);
+		Draw.textTruncated(graphics, font, label, x + pad, Theme.centeredTextY(y, h, font.lineHeight), textMax,
+				Theme.TEXT, false);
 		Icons.draw(graphics, Icon.CHEVRON_DOWN, x + w - pad - chevronSize / 2f, y + h / 2f, chevronSize,
 				Theme.TEXT_MUTED);
 	}
@@ -116,7 +115,6 @@ public final class Dropdown {
 		float ph = bounds[3];
 		Draw.roundedBorder(graphics, px, py, pw, ph, 7f, 1f, Theme.ACCENT_BORDER, Theme.POPUP);
 
-		int lineHeight = Theme.lineHeight(font);
 		float optionH = optionHeight(font);
 		float pad = 5f;
 		for (int i = 0; i < options.size(); i++) {
@@ -130,8 +128,9 @@ public final class Dropdown {
 			} else if (hovered) {
 				Draw.roundedRect(graphics, ox, oy, ow, optionH, 4f, Theme.POPUP_HOVER);
 			}
-			Draw.textTruncated(graphics, font, options.get(i), ox + 7f, Theme.centeredTextY(oy, optionH, lineHeight),
-					Math.max(4f, ow - 14f), isSelected ? Theme.ACCENT : Theme.TEXT);
+			Draw.textTruncated(graphics, font, options.get(i), ox + 7f,
+					Theme.centeredTextY(oy, optionH, font.lineHeight), Math.max(4f, ow - 14f),
+					isSelected ? Theme.ACCENT : Theme.TEXT, isSelected);
 		}
 	}
 
