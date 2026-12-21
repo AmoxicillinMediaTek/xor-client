@@ -80,6 +80,9 @@ public final class Highlights extends Module {
 				return;
 			}
 
+			// The box comes from the Hitbox module, so its width, height and targets apply.
+			// It is built fresh every frame and moved to the interpolated position, the
+			// outline and the fill both use it.
 			float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 			AABB box = Hitbox.effectiveBox(target);
 			Vec3 position = target.getPosition(partialTick);

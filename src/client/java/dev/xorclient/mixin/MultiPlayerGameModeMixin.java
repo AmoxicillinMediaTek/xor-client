@@ -3,6 +3,7 @@ package dev.xorclient.mixin;
 import dev.xorclient.XorClientClient;
 import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.impl.MaceSwap;
+import dev.xorclient.module.impl.NoHitDelay;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +22,7 @@ public abstract class MultiPlayerGameModeMixin {
 	@Inject(method = "attack(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;)V",
 			at = @At("HEAD"), require = 0)
 	private void xorclient$onAttackEntity(Player player, Entity target, CallbackInfo ci) {
+		NoHitDelay.onAttack(target);
 		ModuleManager manager = XorClientClient.getModuleManager();
 		if (manager == null) {
 			return;
