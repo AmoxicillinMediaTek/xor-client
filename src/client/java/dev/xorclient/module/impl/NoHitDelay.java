@@ -32,7 +32,7 @@ public final class NoHitDelay extends Module {
 
 	@Override
 	public void onTick(Minecraft client) {
-		if (!isEnabled() || client == null || client.level == null) {
+		if (!moduleEnabled() || client == null || client.level == null) {
 			return;
 		}
 		// The client keeps a short delay after a swing that missed.
@@ -48,7 +48,7 @@ public final class NoHitDelay extends Module {
 	 * Remembers a target that was hit, so the integrated server can drop its invulnerability.
 	 */
 	public static void onAttack(Entity target) {
-		if (!isEnabled() || !(target instanceof LivingEntity living)) {
+		if (!moduleEnabled() || !(target instanceof LivingEntity living)) {
 			return;
 		}
 		Minecraft client = Minecraft.getInstance();
@@ -62,7 +62,7 @@ public final class NoHitDelay extends Module {
 	 * Drops the invulnerability of the recent targets on the integrated server.
 	 */
 	public static void onServerTick(MinecraftServer server) {
-		if (!isEnabled()) {
+		if (!moduleEnabled()) {
 			RECENT_TARGETS.clear();
 			return;
 		}
@@ -90,7 +90,7 @@ public final class NoHitDelay extends Module {
 		}
 	}
 
-	private static boolean isEnabled() {
+	private static boolean moduleEnabled() {
 		ModuleManager manager = XorClientClient.getModuleManager();
 		if (manager == null) {
 			return false;

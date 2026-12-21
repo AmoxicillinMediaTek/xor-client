@@ -30,7 +30,7 @@ public final class AntiHunger extends Module {
 		if (!(packet instanceof ServerboundMovePlayerPacket move)) {
 			return;
 		}
-		if (!isEnabled()) {
+		if (!moduleEnabled()) {
 			return;
 		}
 		Minecraft client = Minecraft.getInstance();
@@ -53,7 +53,7 @@ public final class AntiHunger extends Module {
 		((ServerboundMovePlayerPacketAccessor) move).xorclient$setOnGround(false);
 	}
 
-	private static boolean isEnabled() {
+	private static boolean moduleEnabled() {
 		ModuleManager manager = XorClientClient.getModuleManager();
 		if (manager == null) {
 			return false;
