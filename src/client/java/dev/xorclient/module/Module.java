@@ -8,7 +8,9 @@ import java.util.function.Consumer;
 import dev.xorclient.gui.Icon;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.Setting;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 // Every module must have a "Keybind" KeybindSetting that toggles it.
 // The GUI module is the exception: its Keybind opens/closes the GUI and never toggles the module.
@@ -84,6 +86,22 @@ public abstract class Module {
 
 	public void toggle() {
 		setEnabled(!enabled);
+	}
+
+	/**
+	 * Toggles the module from its toggle keybind and shows the new state above the hotbar.
+	 */
+	public void toggleFromKeybind() {
+		toggle();
+		Minecraft client = Minecraft.getInstance();
+		if (client == null || client.level == null || client.player == null) {
+			return;
+		}
+		boolean enabled = isEnabled();
+		Component message = Component.literal(getName() + ": ")
+				.append(Component.literal(enabled ? "ON" : "OFF")
+						.withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED));
+		client.gui.setOverlayMessage(message, false);
 	}
 
 	public void onEnable() {

@@ -160,7 +160,7 @@ public final class ModuleManager {
 				boolean down = InputConstants.isKeyDown(client.getWindow(), keybind.getKeyCode());
 				if (down && !keybind.isDown() && client.screen == null && !keybind.isDisabled()) {
 					if (keybind.togglesModule()) {
-						module.toggle();
+						module.toggleFromKeybind();
 					} else if (keybind.getOnPress() != null && module.isEnabled()) {
 						keybind.getOnPress().run();
 					}

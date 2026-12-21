@@ -24,6 +24,7 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 - **NoRotate** — prevents the server from forcing your view rotation.
 - **XCarry** — allows you to carry items in your 2x2 crafting grid, expanding inventory space.
 - Every module has a **Keybind** setting that toggles it (the **GUI** module's Keybind opens/closes the GUI instead and never toggles the module). Modules can also have extra keybinds with their own action, like the **SpearLunge** lunge key.
+- Pressing a module's **Keybind** shows its new state above the hotbar, for example `AutoAttack: ON`, with **ON** in green and **OFF** in red.
 - The **GUI** module turns on automatically when the GUI opens and off when it closes, so the selected font always applies while the GUI is open.
 - Config is saved automatically to `config/xorclient.json` (enabled states, modes, keybinds, numbers, multi-select targets and the last used tab).
 - Works on desktop and mobile launchers, including PojavLauncher and Zalith.
