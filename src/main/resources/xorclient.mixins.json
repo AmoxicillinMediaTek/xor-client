@@ -9,6 +9,7 @@
 		"MinecraftMixin",
 		"GameRendererMixin",
 		"MultiPlayerGameModeMixin",
+		"MixinKeyboardHandler",
 		"bactro.MixinItemInHandRenderer",
 		"bactro.MixinFogRenderer",
 		"bactro.MixinLightTexture",

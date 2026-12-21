@@ -30,6 +30,8 @@ import dev.xorclient.module.setting.ModeSetting;
 import dev.xorclient.module.setting.MultiSelectSetting;
 import dev.xorclient.module.setting.NumberSetting;
 import dev.xorclient.module.setting.Setting;
+import dev.xorclient.util.XorKeyHook;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -129,6 +131,8 @@ public final class XorClientScreen extends Screen {
 	// Key suppression while binding
 	private int suppressedKey = -1;
 	private boolean swallowNextChar;
+	// Fallback mode: the open key was physically released since this screen opened
+	private boolean openKeyReleased;
 
 	public XorClientScreen(ModuleManager manager) {
 		this(manager, null);
@@ -1328,7 +1332,7 @@ public final class XorClientScreen extends Screen {
 				openDropdown = null;
 				return true;
 			}
-			if (key == guiKey) {
+			if (key == guiKey && fallbackCanCloseWithOpenKey()) {
 				manager.markGuiKeyDown();
 				onClose();
 				return true;
@@ -1336,7 +1340,7 @@ public final class XorClientScreen extends Screen {
 			return true;
 		}
 
-		if (key == guiKey) {
+		if (key == guiKey && fallbackCanCloseWithOpenKey()) {
 			manager.markGuiKeyDown();
 			onClose();
 			return true;
@@ -1416,6 +1420,37 @@ public final class XorClientScreen extends Screen {
 		openDropdown = null;
 		if (minecraft != null) {
 			minecraft.setScreen(parent);
+		}
+	}
+
+	/**
+	 * True when the open key may close this screen right now. It never closes while a
+	 * keybind row is listening, the key is bound instead.
+	 */
+	public boolean canCloseWithOpenKey() {
+		return activeKeybind == null;
+	}
+
+	/**
+	 * Fallback for builds without the raw keyboard hook: the open key only closes the
+	 * screen on a fresh press, never on a repeat of a key that is still held down.
+	 */
+	private boolean fallbackCanCloseWithOpenKey() {
+		if (XorKeyHook.isHookSeen()) {
+			return false;
+		}
+		return openKeyReleased;
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		Minecraft client = minecraft;
+		if (client == null || client.getWindow() == null) {
+			return;
+		}
+		if (!InputConstants.isKeyDown(client.getWindow(), manager.getGuiKeyCode())) {
+			openKeyReleased = true;
 		}
 	}
 }

@@ -1,5 +1,6 @@
 package dev.xorclient.mixin;
 
+import dev.xorclient.module.impl.MaceSwap;
 import dev.xorclient.module.impl.SpearLunge;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,8 +10,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
-	@Inject(method = "startAttack()Z", at = @At("HEAD"), require = 0)
+	@Inject(method = "startAttack()Z", at = @At("HEAD"), cancellable = true, require = 0)
 	private void xorclient$onStartAttack(CallbackInfoReturnable<Boolean> cir) {
-		SpearLunge.onUserAttack(Minecraft.getInstance());
+		Minecraft client = Minecraft.getInstance();
+		if (MaceSwap.onUserAttack(client)) {
+			// The extend chain attacks on its own, the vanilla click is skipped.
+			cir.setReturnValue(false);
+			return;
+		}
+		SpearLunge.onUserAttack(client);
 	}
 }

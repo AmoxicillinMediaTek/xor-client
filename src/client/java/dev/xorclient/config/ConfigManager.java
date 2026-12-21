@@ -60,7 +60,10 @@ public final class ConfigManager {
 				}
 				JsonObject moduleObject = moduleElement.getAsJsonObject();
 				if (moduleObject.has("enabled") && moduleObject.get("enabled").isJsonPrimitive()) {
-					module.setEnabled(moduleObject.get("enabled").getAsBoolean());
+					// The GUI module is never stored as enabled, it is always off at startup.
+					boolean enabled = manager.isGuiModule(module) ? false
+							: moduleObject.get("enabled").getAsBoolean();
+					module.setEnabled(enabled);
 				}
 				JsonElement settingsElement = moduleObject.get("settings");
 				if (settingsElement == null || !settingsElement.isJsonObject()) {
@@ -113,7 +116,7 @@ public final class ConfigManager {
 			root.addProperty("lastTab", manager.getLastTabId());
 			for (Module module : manager.getModules()) {
 				JsonObject moduleObject = new JsonObject();
-				moduleObject.addProperty("enabled", module.isEnabled());
+				moduleObject.addProperty("enabled", manager.isGuiModule(module) ? false : module.isEnabled());
 				JsonObject settingsObject = new JsonObject();
 				for (Setting setting : module.getSettings()) {
 					if (setting instanceof BooleanSetting booleanSetting) {

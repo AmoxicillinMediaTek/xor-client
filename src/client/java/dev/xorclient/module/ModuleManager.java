@@ -12,6 +12,7 @@ import dev.xorclient.config.ConfigManager;
 import dev.xorclient.gui.XorClientScreen;
 import dev.xorclient.module.impl.Gui;
 import dev.xorclient.module.setting.KeybindSetting;
+import dev.xorclient.util.XorKeyHook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -127,6 +128,25 @@ public final class ModuleManager {
 		guiModule.applyFont();
 	}
 
+	/**
+	 * Opens the XOR Client screen. This is the single place that opens it.
+	 */
+	public void openGui(Screen parent) {
+		Minecraft client = Minecraft.getInstance();
+		if (client == null) {
+			return;
+		}
+		setGuiModuleOpenState(true);
+		client.setScreen(new XorClientScreen(this, parent));
+	}
+
+	/**
+	 * True for the GUI module, whose enabled state is never stored in the config.
+	 */
+	public boolean isGuiModule(Module module) {
+		return guiModule != null && guiModule == module;
+	}
+
 	public void onClientTick(Minecraft client) {
 		for (Module module : modules) {
 			module.onTick(client);
@@ -151,12 +171,14 @@ public final class ModuleManager {
 
 		int guiKey = getGuiKeyCode();
 		boolean guiDown = InputConstants.isKeyDown(client.getWindow(), guiKey);
-		boolean inWorld = client.screen == null && client.player != null && client.level != null;
-		boolean inMainMenu = client.screen instanceof TitleScreen;
-		if (guiDown && !guiKeyDown && (inWorld || inMainMenu)) {
-			Screen parent = inMainMenu ? client.screen : null;
-			setGuiModuleOpenState(true);
-			client.setScreen(new XorClientScreen(this, parent));
+		// The raw keyboard hook opens the screen, this poll is only the fallback for
+		// builds where the hook cannot be applied.
+		if (!XorKeyHook.isHookSeen()) {
+			boolean inWorld = client.screen == null && client.player != null && client.level != null;
+			boolean inMainMenu = client.screen instanceof TitleScreen;
+			if (guiDown && !guiKeyDown && (inWorld || inMainMenu)) {
+				openGui(inMainMenu ? client.screen : null);
+			}
 		}
 		guiKeyDown = guiDown;
 	}

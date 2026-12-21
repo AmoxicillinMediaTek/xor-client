@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public final class SpearLunge extends Module {
@@ -177,7 +178,10 @@ public final class SpearLunge extends Module {
 		state = State.ATTACK;
 	}
 
-	private int findSpearSlot(LocalPlayer player) {
+	/**
+	 * Finds the first spear or trident in the hotbar.
+	 */
+	public static int findSpearSlot(Player player) {
 		for (int slot = 0; slot < 9; slot++) {
 			ItemStack stack = player.getInventory().getItem(slot);
 			String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
