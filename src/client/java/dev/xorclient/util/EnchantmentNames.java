@@ -110,7 +110,7 @@ public final class EnchantmentNames {
 		if (level != null) {
 			try {
 				Registry<Enchantment> registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-				for (Holder<Enchantment> holder : registry.listElements()) {
+				for (Holder<Enchantment> holder : registry.listElements().toList()) {
 					String id = holder.getRegisteredName();
 					if (id == null || id.isEmpty()) {
 						continue;

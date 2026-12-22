@@ -1554,12 +1554,12 @@ public final class XorClientScreen extends Screen {
 				}
 				multi.renderButton(graphics, font, mouseX, mouseY);
 			} else if (widget instanceof Keybind keybind) {
-				keybind.render(graphics);
+				keybind.render(graphics, font, mouseX, mouseY);
 			} else if (widget instanceof Slider slider) {
 				if (entry.setting instanceof NumberSetting numberSetting) {
 					slider.setValue(numberSetting.getValue());
 				}
-				slider.render(graphics);
+				slider.render(graphics, font, mouseX, mouseY);
 			} else if (widget instanceof Button button) {
 				button.render(graphics, font, mouseX, mouseY);
 			}
