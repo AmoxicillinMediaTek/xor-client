@@ -3,6 +3,7 @@ package dev.xorclient;
 import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.impl.AntiHunger;
 import dev.xorclient.module.impl.AutoAttack;
+import dev.xorclient.module.impl.AutoLibrarian;
 import dev.xorclient.module.impl.AutoRespawn;
 import dev.xorclient.module.impl.Bactro;
 import dev.xorclient.module.impl.Gui;
@@ -31,6 +32,7 @@ public final class XorClientClient implements ClientModInitializer {
 		moduleManager = new ModuleManager();
 		moduleManager.register(new AntiHunger());
 		moduleManager.register(new AutoAttack());
+		moduleManager.register(new AutoLibrarian());
 		moduleManager.register(new Hitbox());
 		moduleManager.register(new KeyPearl());
 		moduleManager.register(new KeybindNotification());

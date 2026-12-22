@@ -25,7 +25,34 @@ public final class Icons {
 			case GLOBE -> globe(graphics, cx, cy, size, color);
 			case PEARL -> pearl(graphics, cx, cy, size, color);
 			case HITBOX -> hitbox(graphics, cx, cy, size, color);
+			case DOTS -> dots(graphics, cx, cy, size, color);
+			case BOOK -> book(graphics, cx, cy, size, color);
 		}
+	}
+
+	/**
+	 * Three small filled circles in a row.
+	 */
+	private static void dots(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float radius = Math.max(1.2f, s * 0.13f);
+		float spacing = s * 0.30f;
+		for (int i = -1; i <= 1; i++) {
+			Draw.fillCircle(graphics, cx + i * spacing, cy, radius, color);
+		}
+	}
+
+	/**
+	 * A small closed book: a cover with a lighter page block on top.
+	 */
+	private static void book(GuiGraphics graphics, float cx, float cy, float s, int color) {
+		float w = s * 0.62f;
+		float h = s * 0.44f;
+		float x = cx - w / 2f;
+		float y = cy - h / 2f;
+		Draw.roundedRect(graphics, x, y, w, h, Math.max(1f, s * 0.06f), color);
+		float spine = Math.max(1f, s * 0.07f);
+		Draw.roundedRect(graphics, x + spine * 0.5f, y + h * 0.18f, w * 0.55f, h * 0.26f,
+				Math.max(0.5f, s * 0.03f), 0xFFFFFFFF);
 	}
 
 	private static void person(GuiGraphics graphics, float cx, float cy, float s, int color) {

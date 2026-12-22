@@ -151,12 +151,19 @@ public final class Slider {
 
 	/**
 	 * Number of decimals needed to show the step, so whole steps are shown as integers.
+	 * A step of 1 uses no decimals, 0.1 uses one and 0.05 uses two.
 	 */
 	private int decimals() {
-		if (step > 0.0 && Math.abs(step - Math.rint(step)) < 1.0E-9) {
+		if (step <= 0.0) {
 			return 0;
 		}
-		return 1;
+		for (int decimals = 0; decimals <= 6; decimals++) {
+			double scaled = step * Math.pow(10.0, decimals);
+			if (Math.abs(scaled - Math.rint(scaled)) < 1.0E-6) {
+				return decimals;
+			}
+		}
+		return 2;
 	}
 
 	public void render(GuiGraphics graphics, Font font, double mouseX, double mouseY) {

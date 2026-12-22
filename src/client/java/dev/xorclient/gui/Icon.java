@@ -14,5 +14,7 @@ public enum Icon {
 	SPEAR,
 	GLOBE,
 	PEARL,
-	HITBOX
+	HITBOX,
+	DOTS,
+	BOOK
 }

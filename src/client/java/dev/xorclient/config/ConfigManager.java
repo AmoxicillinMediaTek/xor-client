@@ -18,6 +18,7 @@ import com.google.gson.JsonParser;
 import dev.xorclient.module.Module;
 import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.setting.BooleanSetting;
+import dev.xorclient.module.setting.BookListSetting;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.ModeSetting;
 import dev.xorclient.module.setting.MultiSelectSetting;
@@ -67,7 +68,8 @@ public final class ConfigManager {
 				JsonObject moduleObject = moduleElement.getAsJsonObject();
 				if (moduleObject.has("enabled") && moduleObject.get("enabled").isJsonPrimitive()) {
 					// The GUI module is never stored as enabled, it is always off at startup.
-					boolean enabled = manager.isGuiModule(module) ? false
+					// Modules that must never start enabled are always forced off as well.
+					boolean enabled = manager.isGuiModule(module) || module.neverEnableOnStart() ? false
 							: moduleObject.get("enabled").getAsBoolean();
 					module.setEnabled(enabled);
 				}
@@ -91,6 +93,18 @@ public final class ConfigManager {
 									}
 								}
 								multiSetting.setSelectedNames(names);
+							}
+							continue;
+						}
+						if (setting instanceof BookListSetting bookSetting) {
+							if (value.isJsonArray()) {
+								List<String> books = new ArrayList<>();
+								for (JsonElement element : value.getAsJsonArray()) {
+									if (element != null && element.isJsonPrimitive()) {
+										books.add(element.getAsString());
+									}
+								}
+								bookSetting.load(books);
 							}
 							continue;
 						}
@@ -124,7 +138,8 @@ public final class ConfigManager {
 			root.addProperty("panelOffsetY", manager.getPanelOffsetY());
 			for (Module module : manager.getModules()) {
 				JsonObject moduleObject = new JsonObject();
-				moduleObject.addProperty("enabled", manager.isGuiModule(module) ? false : module.isEnabled());
+				moduleObject.addProperty("enabled",
+						manager.isGuiModule(module) || module.neverEnableOnStart() ? false : module.isEnabled());
 				JsonObject settingsObject = new JsonObject();
 				for (Setting setting : module.getSettings()) {
 					if (setting instanceof BooleanSetting booleanSetting) {
@@ -141,6 +156,12 @@ public final class ConfigManager {
 							if (multiSetting.isSelected(option)) {
 								array.add(option);
 							}
+						}
+						settingsObject.add(setting.getName(), array);
+					} else if (setting instanceof BookListSetting bookSetting) {
+						JsonArray array = new JsonArray();
+						for (String book : bookSetting.serialize()) {
+							array.add(book);
 						}
 						settingsObject.add(setting.getName(), array);
 					}

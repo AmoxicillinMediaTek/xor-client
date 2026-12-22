@@ -62,6 +62,14 @@ public abstract class Module {
 		return tab.getIcon();
 	}
 
+	/**
+	 * True for modules that must never come back enabled after a restart.
+	 * Such modules are always stored as off and are always loaded as off.
+	 */
+	public boolean neverEnableOnStart() {
+		return false;
+	}
+
 	public List<Setting> getSettings() {
 		return Collections.unmodifiableList(settings);
 	}

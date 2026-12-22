@@ -6,6 +6,7 @@ public enum ModuleTab {
 	COMBAT("combat", "Combat", "Combat tools and utilities.", Icon.SWORDS),
 	PLAYER("player", "Player", "Player tools and utilities.", Icon.PERSON),
 	WORLD("world", "World", "World tools and utilities.", Icon.GLOBE),
+	MISC("misc", "Misc", "Misc tools and utilities.", Icon.DOTS),
 	SETTINGS("settings", "Settings", "XOR Client settings.", Icon.GEAR);
 
 	private final String id;

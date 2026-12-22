@@ -32,6 +32,10 @@ public final class Theme {
 	public static final int ACCENT_BADGE = 0x2634D399;
 	public static final int ACCENT_BORDER = 0x5934D399;
 
+	public static final int DANGER = 0xFFF87171;
+	public static final int DANGER_SOFT = 0x26F87171;
+	public static final int DANGER_BORDER = 0x59F87171;
+
 	public static final int PANEL = 0xEB0E2B28;
 	public static final int SIDEBAR = 0xFF0B2220;
 	public static final int PANEL_BORDER = 0x4034D399;

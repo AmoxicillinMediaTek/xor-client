@@ -1,6 +1,7 @@
 package dev.xorclient.gui;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -25,11 +26,14 @@ import dev.xorclient.module.Module;
 import dev.xorclient.module.ModuleManager;
 import dev.xorclient.module.ModuleTab;
 import dev.xorclient.module.setting.BooleanSetting;
+import dev.xorclient.module.setting.BookListSetting;
+import dev.xorclient.module.setting.ButtonSetting;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.ModeSetting;
 import dev.xorclient.module.setting.MultiSelectSetting;
 import dev.xorclient.module.setting.NumberSetting;
 import dev.xorclient.module.setting.Setting;
+import dev.xorclient.util.EnchantmentNames;
 import dev.xorclient.util.XorKeyHook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -43,14 +47,30 @@ public final class XorClientScreen extends Screen {
 	private static final double DRAG_THRESHOLD = 4.0;
 	private static final float TITLE_MAX_SCALE = 1.45f;
 	private static final long TOOLTIP_DELAY_NANOS = 300_000_000L;
+	private static final long RESET_CONFIRM_MILLIS = 3000L;
+
+	/**
+	 * The content pages of the GUI. Every page has its own scroll position and its
+	 * own back button that returns to the page below it.
+	 */
+	private enum Page {
+		MODULE_LIST,
+		SETTINGS,
+		BOOK_EDITOR,
+		BOOK_PICKER
+	}
 
 	private final ModuleManager manager;
 	private final Screen parent;
 	private ModuleTab activeTab;
-	private boolean settingsOpen;
+	private Page page = Page.MODULE_LIST;
 	private Module settingsModule;
+	private BookListSetting bookSetting;
 	private boolean gridView;
 	private String query = "";
+	private String bookQuery = "";
+	private String pickerQuery = "";
+	private final Map<Page, Float> scrolls = new EnumMap<>(Page.class);
 
 	// Panel and header geometry
 	private float panelX;
@@ -89,6 +109,15 @@ public final class XorClientScreen extends Screen {
 	private float headerToggleY;
 	private float headerToggleW;
 	private float headerToggleH;
+	private float headerRightStart;
+	private float bookAddX;
+	private float bookAddY;
+	private float bookAddW;
+	private float bookAddH;
+	private float bookResetX;
+	private float bookResetY;
+	private float bookResetW;
+	private float bookResetH;
 	private float dividerY;
 	private float sectionY;
 	private float sectionH;
@@ -100,6 +129,8 @@ public final class XorClientScreen extends Screen {
 	private final Button listViewButton = new Button();
 	private final Button gridViewButton = new Button();
 	private final Button backButton = new Button();
+	private final Button bookAddButton = new Button();
+	private final Button bookResetButton = new Button();
 	private final Divider contentDivider = new Divider();
 	private final IconTile headerIconTile = new IconTile(Icon.PERSON, Theme.ACCENT_SOFT, Theme.ACCENT_BORDER,
 			Theme.ACCENT);
@@ -110,11 +141,16 @@ public final class XorClientScreen extends Screen {
 	// Content models
 	private final List<MainEntry> mainEntries = new ArrayList<>();
 	private final List<SettingEntry> settingEntries = new ArrayList<>();
+	private final List<BookEntry> bookEntries = new ArrayList<>();
+	private final List<PickerEntry> pickerEntries = new ArrayList<>();
 	private Popup openDropdown;
 	private Keybind activeKeybind;
 	private Slider draggingSlider;
 	private Module tooltipModule;
 	private long tooltipHoverStartNanos;
+	private List<EnchantmentNames.Info> cachedEnchantments;
+	private Object cachedEnchantmentLevel;
+	private long resetConfirmUntil;
 
 	// Pointer state
 	private boolean pointerDownInList;
@@ -123,6 +159,8 @@ public final class XorClientScreen extends Screen {
 	private float pressScroll;
 	private MainEntry pressedMain;
 	private SettingEntry pressedSetting;
+	private BookEntry pressedBook;
+	private PickerEntry pressedPicker;
 	private boolean pressOnSettingsButton;
 	private boolean pressOnSettingWidget;
 	private boolean scrollbarDragging;
@@ -215,6 +253,57 @@ public final class XorClientScreen extends Screen {
 		}
 	}
 
+	/** One wanted book in the book editor. */
+	private static final class BookEntry {
+		final BookListSetting.Book book;
+		final Card card = new Card();
+		final IconTile iconTile;
+		final Button minusButton = new Button();
+		final Button plusButton = new Button();
+		final Button removeButton = new Button();
+		float iconX;
+		float iconY;
+		float iconSize;
+		float textX;
+		float textMaxW;
+		float nameY;
+		float descY;
+		float buttonY;
+		float buttonSize;
+		float minusX;
+		float plusX;
+		float removeX;
+
+		BookEntry(BookListSetting.Book book) {
+			this.book = book;
+			this.iconTile = new IconTile(Icon.BOOK, Theme.ICON_TILE_BG, Theme.ICON_TILE_BORDER, Theme.ICON_LIGHT);
+			this.iconTile.setIconScale(0.5f);
+		}
+	}
+
+	/** One enchantment in the book picker. */
+	private static final class PickerEntry {
+		final EnchantmentNames.Info info;
+		final Card card = new Card();
+		final IconTile iconTile;
+		float iconX;
+		float iconY;
+		float iconSize;
+		float textX;
+		float textMaxW;
+		float nameY;
+		float chipStartX;
+		float chipY;
+		float chipSize;
+		float chipGap;
+
+		PickerEntry(EnchantmentNames.Info info) {
+			this.info = info;
+			this.iconTile = new IconTile(Icon.BOOK, Theme.ICON_TILE_BG, Theme.ICON_TILE_BORDER, Theme.ICON_LIGHT);
+			this.iconTile.setIconScale(0.5f);
+		}
+	}
+
 	@Override
 	protected void init() {
 		Theme.setFontChangeListener(fontListener);
@@ -229,41 +318,37 @@ public final class XorClientScreen extends Screen {
 		if (activeTab == null || !available.contains(activeTab)) {
 			activeTab = defaultTab();
 		}
-		if (settingsOpen) {
+		if (page == Page.SETTINGS) {
 			if (settingsModule == null || !manager.getModules().contains(settingsModule)) {
-				settingsOpen = false;
 				settingsModule = null;
 				settingEntries.clear();
+				page = Page.MODULE_LIST;
+			} else if (settingEntries.isEmpty()) {
+				buildSettingEntries();
 			} else {
-				if (settingEntries.isEmpty()) {
-					buildSettingEntries();
-				} else {
-					for (SettingEntry entry : settingEntries) {
-						if (entry.widget instanceof Popup popup) {
-							popup.setOpen(false);
-						} else if (entry.widget instanceof Keybind keybind) {
-							keybind.setListening(false);
-						}
+				for (SettingEntry entry : settingEntries) {
+					if (entry.widget instanceof Popup popup) {
+						popup.setOpen(false);
+					} else if (entry.widget instanceof Keybind keybind) {
+						keybind.setListening(false);
 					}
 				}
 			}
+		} else if ((page == Page.BOOK_EDITOR || page == Page.BOOK_PICKER) && bookSetting == null) {
+			page = Page.SETTINGS;
 		}
 
 		computeLayout();
 		rebuildTabs();
 		if (searchBox == null) {
-			searchBox = new SearchBox(query);
+			searchBox = new SearchBox(currentQuery());
 		} else {
-			searchBox.setQuery(query);
+			searchBox.setQuery(currentQuery());
 		}
 		if (searchBox != null) {
 			searchBox.setBounds(searchX, searchY, searchW, searchH);
 		}
-		if (!settingsOpen) {
-			layoutMain();
-		} else {
-			layoutSettings();
-		}
+		layoutCurrentPage();
 	}
 
 	private void computeLayout() {
@@ -303,15 +388,14 @@ public final class XorClientScreen extends Screen {
 		searchH = Math.max(Draw.clamp(headerTile * 0.72f, 24f, 32f), Theme.textBoxHeight(lineHeight));
 		searchW = Draw.clamp(contentW * 0.27f, 74f, 220f);
 		searchW = Math.min(searchW, Math.max(72f, contentW * 0.36f));
-		searchX = contentRight - searchW;
-		searchY = contentTop + (headerTile - searchH) / 2f;
 
 		pillH = searchH;
 		float innerBtn = Math.max(16f, pillH - 4f);
 		float pillPad = 2f;
 		float btnGap = 2f;
 		pillW = pillPad * 2f + innerBtn * 2f + btnGap;
-		pillX = searchX - Draw.clamp(contentW * 0.012f, 4f, 10f) - pillW;
+		float listSearchX = contentRight - searchW;
+		pillX = listSearchX - Draw.clamp(contentW * 0.012f, 4f, 10f) - pillW;
 		pillY = contentTop + (headerTile - pillH) / 2f;
 
 		listViewButton.setBounds(pillX + pillPad, pillY + 2f, innerBtn, innerBtn);
@@ -331,6 +415,46 @@ public final class XorClientScreen extends Screen {
 		headerToggleW = headerToggleH * 1.9f;
 		headerToggleX = contentRight - headerToggleW;
 		headerToggleY = contentTop + (headerTile - headerToggleH) / 2f;
+
+		bookAddH = Math.max(16f, searchH * 0.92f);
+		bookAddW = Draw.clamp(contentW * 0.13f, 52f, 90f);
+		bookAddX = contentRight - bookAddW;
+		bookAddY = contentTop + (headerTile - bookAddH) / 2f;
+		bookResetH = bookAddH;
+		bookResetW = Draw.clamp(contentW * 0.11f, 48f, 78f);
+		bookResetX = bookAddX - 6f - bookResetW;
+		bookResetY = bookAddY;
+
+		bookAddButton.setBounds(bookAddX, bookAddY, bookAddW, bookAddH);
+		bookAddButton.setRadius(bookAddH / 2f);
+		bookAddButton.setColors(Theme.ACCENT_SOFT, Theme.ACCENT_BORDER, Theme.ACCENT_BORDER, Theme.ACCENT);
+		bookAddButton.setLabel("Add", Theme.ACCENT, true);
+		bookResetButton.setBounds(bookResetX, bookResetY, bookResetW, bookResetH);
+		bookResetButton.setRadius(Math.max(4f, bookResetH * 0.28f));
+		bookResetButton.setColors(Theme.FIELD, Theme.FIELD_HOVER, Theme.FIELD_BORDER, Theme.CARD_BORDER_HOVER);
+		if (resetConfirmUntil == 0L) {
+			bookResetButton.setLabel("Reset", Theme.TEXT_MUTED, false);
+		}
+
+		searchY = contentTop + (headerTile - searchH) / 2f;
+		switch (page) {
+			case BOOK_EDITOR -> {
+				searchX = bookResetX - 6f - searchW;
+				headerRightStart = searchX;
+			}
+			case BOOK_PICKER -> {
+				searchX = contentRight - searchW;
+				headerRightStart = searchX;
+			}
+			case SETTINGS -> {
+				searchX = contentRight - searchW;
+				headerRightStart = headerToggleX;
+			}
+			default -> {
+				searchX = listSearchX;
+				headerRightStart = pillX;
+			}
+		}
 
 		float headerBottom = contentTop + headerTile;
 		dividerY = headerBottom + panelH * 0.028f;
@@ -379,17 +503,23 @@ public final class XorClientScreen extends Screen {
 		if (mx < contentX || mx >= contentRight) {
 			return false;
 		}
-		if (mx >= pillX && mx < pillX + pillW) {
+		if (page == Page.MODULE_LIST && mx >= pillX && mx < pillX + pillW) {
 			return false;
 		}
 		if (searchBox != null && mx >= searchX && mx < searchX + searchW) {
 			return false;
 		}
-		if (settingsOpen) {
-			if (mx >= backX && mx < backX + backSize) {
+		if (page != Page.MODULE_LIST && mx >= backX && mx < backX + backSize) {
+			return false;
+		}
+		if (page == Page.SETTINGS && mx >= headerToggleX && mx < headerToggleX + headerToggleW) {
+			return false;
+		}
+		if (page == Page.BOOK_EDITOR) {
+			if (mx >= bookAddX && mx < bookAddX + bookAddW) {
 				return false;
 			}
-			if (mx >= headerToggleX && mx < headerToggleX + headerToggleW) {
+			if (mx >= bookResetX && mx < bookResetX + bookResetW) {
 				return false;
 			}
 		}
@@ -489,11 +619,59 @@ public final class XorClientScreen extends Screen {
 		return result;
 	}
 
-	private void layoutMain() {
-		mainEntries.clear();
-		if (settingsOpen) {
+	/**
+	 * The search text of the page that is currently shown.
+	 */
+	private String currentQuery() {
+		return switch (page) {
+			case BOOK_EDITOR -> bookQuery;
+			case BOOK_PICKER -> pickerQuery;
+			default -> query;
+		};
+	}
+
+	private void applyQuery(String value) {
+		switch (page) {
+			case BOOK_EDITOR -> bookQuery = value;
+			case BOOK_PICKER -> pickerQuery = value;
+			default -> query = value;
+		}
+	}
+
+	/**
+	 * Switches to another page and keeps the scroll position of every page.
+	 */
+	private void switchPage(Page next) {
+		if (page == next) {
 			return;
 		}
+		scrolls.put(page, scrollView.getScroll());
+		page = next;
+		openDropdown = null;
+		cancelKeybindListening();
+		draggingSlider = null;
+		scrollbarDragging = false;
+		resetTooltip();
+		clearPointer();
+		if (searchBox != null) {
+			searchBox.setQuery(currentQuery());
+		}
+		computeLayout();
+		layoutCurrentPage();
+		scrollView.setScroll(scrolls.getOrDefault(next, 0f));
+	}
+
+	private void layoutCurrentPage() {
+		switch (page) {
+			case MODULE_LIST -> layoutMain();
+			case SETTINGS -> layoutSettings();
+			case BOOK_EDITOR -> layoutBookEditor();
+			case BOOK_PICKER -> layoutBookPicker();
+		}
+	}
+
+	private void layoutMain() {
+		mainEntries.clear();
 		List<Module> visible = filteredModules();
 		int count = visible.size();
 		float gap = rowGap();
@@ -569,30 +747,38 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private void openSettings(Module module) {
-		settingsOpen = true;
 		settingsModule = module;
-		openDropdown = null;
-		cancelKeybindListening();
-		draggingSlider = null;
-		scrollbarDragging = false;
-		resetTooltip();
-		clearPointer();
-		scrollView.setScroll(0f);
 		buildSettingEntries();
-		layoutSettings();
+		switchPage(Page.SETTINGS);
 	}
 
 	private void closeSettings() {
-		settingsOpen = false;
 		settingsModule = null;
-		openDropdown = null;
-		cancelKeybindListening();
-		draggingSlider = null;
-		scrollbarDragging = false;
-		resetTooltip();
-		clearPointer();
-		scrollView.setScroll(0f);
 		settingEntries.clear();
+		switchPage(Page.MODULE_LIST);
+	}
+
+	/**
+	 * Goes back to the page below the current one.
+	 */
+	private void goBack() {
+		switch (page) {
+			case MODULE_LIST -> {
+			}
+			case SETTINGS -> closeSettings();
+			case BOOK_EDITOR -> switchPage(Page.SETTINGS);
+			case BOOK_PICKER -> switchPage(Page.BOOK_EDITOR);
+		}
+	}
+
+	private void openBookEditor(BookListSetting setting) {
+		bookSetting = setting;
+		bookQuery = "";
+		switchPage(Page.BOOK_EDITOR);
+	}
+
+	private void openBookPicker() {
+		switchPage(Page.BOOK_PICKER);
 	}
 
 	private void switchTab(ModuleTab tab) {
@@ -601,6 +787,7 @@ public final class XorClientScreen extends Screen {
 		manager.save();
 		closeSettings();
 		resetTooltip();
+		scrolls.put(Page.MODULE_LIST, 0f);
 		scrollView.setScroll(0f);
 		for (Tab ui : tabs) {
 			ui.setSelected(ui.getTab() == activeTab);
@@ -619,6 +806,8 @@ public final class XorClientScreen extends Screen {
 		draggingList = false;
 		pressedMain = null;
 		pressedSetting = null;
+		pressedBook = null;
+		pressedPicker = null;
 		pressOnSettingsButton = false;
 		pressOnSettingWidget = false;
 	}
@@ -657,6 +846,11 @@ public final class XorClientScreen extends Screen {
 				MultiDropdown multi = new MultiDropdown(multiSetting.getOptions(), multiSetting.getSelected());
 				multi.setOnToggle(multiSetting::toggle);
 				entry.widget = multi;
+			} else if (setting instanceof ButtonSetting buttonSetting) {
+				Button button = new Button();
+				button.setLabel(buttonSetting.getLabel(), Theme.TEXT, true);
+				button.setColors(Theme.FIELD, Theme.FIELD_HOVER, Theme.FIELD_BORDER, Theme.CARD_BORDER_HOVER);
+				entry.widget = button;
 			}
 			settingEntries.add(entry);
 		}
@@ -667,9 +861,6 @@ public final class XorClientScreen extends Screen {
 	}
 
 	private void layoutSettings() {
-		if (!settingsOpen) {
-			return;
-		}
 		int count = settingEntries.size();
 		float cardH = settingCardHeight();
 		float gap = rowGap();
@@ -729,7 +920,186 @@ public final class XorClientScreen extends Screen {
 			float sx = right - sw;
 			slider.setBounds(sx, widgetY, sw, widgetH);
 			entry.widgetLeft = sx;
+		} else if (widget instanceof Button button && entry.setting instanceof ButtonSetting buttonSetting) {
+			float bw = Draw.textWidth(font, buttonSetting.getLabel(), true) + 26f;
+			bw = Math.min(bw, Math.max(40f, cardW - padX * 2f));
+			float bx = right - bw;
+			button.setBounds(bx, widgetY, bw, widgetH);
+			button.setRadius(widgetH / 2f);
+			entry.widgetLeft = bx;
 		}
+	}
+
+	// ------------------------------------------------------------------
+	// Book editor and book picker
+	// ------------------------------------------------------------------
+
+	private List<BookListSetting.Book> filteredBooks() {
+		List<BookListSetting.Book> result = new ArrayList<>();
+		if (bookSetting == null) {
+			return result;
+		}
+		String needle = bookQuery.trim().toLowerCase(Locale.ROOT);
+		for (BookListSetting.Book book : bookSetting.getBooks()) {
+			if (needle.isEmpty() || displayName(book.getId()).toLowerCase(Locale.ROOT).contains(needle)) {
+				result.add(book);
+			}
+		}
+		return result;
+	}
+
+	private List<EnchantmentNames.Info> filteredEnchantments() {
+		List<EnchantmentNames.Info> result = new ArrayList<>();
+		String needle = pickerQuery.trim().toLowerCase(Locale.ROOT);
+		for (EnchantmentNames.Info info : enchantments()) {
+			if (needle.isEmpty() || info.name().toLowerCase(Locale.ROOT).contains(needle)) {
+				result.add(info);
+			}
+		}
+		return result;
+	}
+
+	private String displayName(String id) {
+		return EnchantmentNames.displayName(id);
+	}
+
+	/**
+	 * All known enchantments, cached until the world changes.
+	 */
+	private List<EnchantmentNames.Info> enchantments() {
+		Minecraft client = Minecraft.getInstance();
+		Object level = client == null ? null : client.level;
+		if (cachedEnchantments == null || cachedEnchantmentLevel != level) {
+			cachedEnchantments = EnchantmentNames.all();
+			cachedEnchantmentLevel = level;
+		}
+		return cachedEnchantments;
+	}
+
+	private void layoutBookEditor() {
+		bookEntries.clear();
+		List<BookListSetting.Book> visible = filteredBooks();
+		int count = visible.size();
+		float cardH = settingCardHeight();
+		float gap = rowGap();
+		float contentHeight = count <= 0 ? 0f : count * cardH + (count - 1) * gap;
+		scrollView.setContentHeight(contentHeight);
+
+		float gutter = scrollView.overflows() ? 8f : 0f;
+		float cardW = Math.max(20f, scrollView.getWidth() - gutter);
+		float startY = scrollView.getY() - scrollView.getScroll();
+		for (int i = 0; i < count; i++) {
+			BookEntry entry = new BookEntry(visible.get(i));
+			float cardY = startY + i * (cardH + gap);
+			entry.card.setBounds(scrollView.getX(), cardY, cardW, cardH);
+			entry.card.setRadius(8f);
+			layoutBookEntry(entry, cardH);
+			bookEntries.add(entry);
+		}
+	}
+
+	private void layoutBookEntry(BookEntry entry, float cardH) {
+		float x = entry.card.getX();
+		float y = entry.card.getY();
+		float w = entry.card.getWidth();
+		float pad = Theme.PAD;
+		float gap = Theme.PAD;
+		float control = Math.max(8f, cardH - 2f * pad);
+		float buttonSize = control;
+		float buttonGap = 4f;
+		float textStart = x + pad + control + gap;
+		float available = (x + w - pad) - textStart;
+		if (3f * buttonSize + 2f * buttonGap > available) {
+			buttonSize = Math.max(8f, (available - 2f * buttonGap) / 3f);
+		}
+
+		entry.removeX = x + w - pad - buttonSize;
+		entry.plusX = entry.removeX - buttonGap - buttonSize;
+		entry.minusX = entry.plusX - buttonGap - buttonSize;
+		entry.buttonSize = buttonSize;
+		entry.buttonY = y + (cardH - buttonSize) / 2f;
+
+		entry.minusButton.setBounds(entry.minusX, entry.buttonY, buttonSize, buttonSize);
+		entry.minusButton.setRadius(Math.max(4f, buttonSize * 0.26f));
+		entry.minusButton.setColors(Theme.FIELD, Theme.FIELD_HOVER, Theme.FIELD_BORDER, Theme.CARD_BORDER_HOVER);
+		entry.minusButton.setLabel("-", Theme.TEXT_SOFT, true);
+
+		entry.plusButton.setBounds(entry.plusX, entry.buttonY, buttonSize, buttonSize);
+		entry.plusButton.setRadius(Math.max(4f, buttonSize * 0.26f));
+		entry.plusButton.setColors(Theme.FIELD, Theme.FIELD_HOVER, Theme.FIELD_BORDER, Theme.CARD_BORDER_HOVER);
+		entry.plusButton.setLabel("+", Theme.TEXT_SOFT, true);
+
+		entry.removeButton.setBounds(entry.removeX, entry.buttonY, buttonSize, buttonSize);
+		entry.removeButton.setRadius(Math.max(4f, buttonSize * 0.26f));
+		entry.removeButton.setColors(Theme.DANGER_SOFT, Theme.DANGER_BORDER, Theme.DANGER_BORDER, Theme.DANGER);
+		entry.removeButton.setLabel("X", Theme.DANGER, true);
+
+		entry.iconSize = control;
+		entry.iconX = x + pad;
+		entry.iconY = y + (cardH - control) / 2f;
+		entry.iconTile.setBounds(entry.iconX, entry.iconY, control, control);
+
+		entry.textX = entry.iconX + control + gap;
+		entry.textMaxW = Math.max(0f, entry.minusX - gap - entry.textX);
+		float lineGap = 2f;
+		float blockH = lineHeight * 2f + lineGap;
+		float blockY = y + (cardH - blockH) / 2f;
+		entry.nameY = blockY;
+		entry.descY = blockY + lineHeight + lineGap;
+	}
+
+	private void layoutBookPicker() {
+		pickerEntries.clear();
+		List<EnchantmentNames.Info> visible = filteredEnchantments();
+		int count = visible.size();
+		float cardH = settingCardHeight();
+		float gap = rowGap();
+		float contentHeight = count <= 0 ? 0f : count * cardH + (count - 1) * gap;
+		scrollView.setContentHeight(contentHeight);
+
+		float gutter = scrollView.overflows() ? 8f : 0f;
+		float cardW = Math.max(20f, scrollView.getWidth() - gutter);
+		float startY = scrollView.getY() - scrollView.getScroll();
+		for (int i = 0; i < count; i++) {
+			PickerEntry entry = new PickerEntry(visible.get(i));
+			float cardY = startY + i * (cardH + gap);
+			entry.card.setBounds(scrollView.getX(), cardY, cardW, cardH);
+			entry.card.setRadius(8f);
+			layoutPickerEntry(entry, cardH);
+			pickerEntries.add(entry);
+		}
+	}
+
+	private void layoutPickerEntry(PickerEntry entry, float cardH) {
+		float x = entry.card.getX();
+		float y = entry.card.getY();
+		float w = entry.card.getWidth();
+		float pad = Theme.PAD;
+		float gap = Theme.PAD;
+		float control = Math.max(8f, cardH - 2f * pad);
+		int levels = Math.max(1, entry.info.maxLevel());
+		float chipSize = Math.max(12f, Math.min(control, 22f));
+		float chipGap = 3f;
+		float textStart = x + pad + control + gap;
+		float available = (x + w - pad) - textStart;
+		if (levels * chipSize + (levels - 1) * chipGap > available) {
+			chipSize = Math.max(8f, (available - (levels - 1) * chipGap) / levels);
+		}
+		float chipsWidth = levels * chipSize + (levels - 1) * chipGap;
+
+		entry.chipSize = chipSize;
+		entry.chipGap = chipGap;
+		entry.chipY = y + (cardH - chipSize) / 2f;
+		entry.chipStartX = x + w - pad - chipsWidth;
+
+		entry.iconSize = control;
+		entry.iconX = x + pad;
+		entry.iconY = y + (cardH - control) / 2f;
+		entry.iconTile.setBounds(entry.iconX, entry.iconY, control, control);
+
+		entry.textX = entry.iconX + control + gap;
+		entry.textMaxW = Math.max(0f, entry.chipStartX - gap - entry.textX);
+		entry.nameY = y + (cardH - lineHeight) / 2f;
 	}
 
 	private boolean isInsidePanel(double mx, double my) {
@@ -758,6 +1128,54 @@ public final class XorClientScreen extends Screen {
 		return null;
 	}
 
+	private BookEntry findBookEntry(double mx, double my) {
+		for (BookEntry entry : bookEntries) {
+			if (entry.card.contains(mx, my)) {
+				return entry;
+			}
+		}
+		return null;
+	}
+
+	private PickerEntry findPickerEntry(double mx, double my) {
+		for (PickerEntry entry : pickerEntries) {
+			if (entry.card.contains(mx, my)) {
+				return entry;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The index of the book button under the cursor: 0 = minus, 1 = plus, 2 = remove.
+	 */
+	private int bookButtonAt(BookEntry entry, double mx, double my) {
+		if (pointInRect(mx, my, entry.minusX, entry.buttonY, entry.buttonSize, entry.buttonSize)) {
+			return 0;
+		}
+		if (pointInRect(mx, my, entry.plusX, entry.buttonY, entry.buttonSize, entry.buttonSize)) {
+			return 1;
+		}
+		if (pointInRect(mx, my, entry.removeX, entry.buttonY, entry.buttonSize, entry.buttonSize)) {
+			return 2;
+		}
+		return -1;
+	}
+
+	/**
+	 * The level of the chip under the cursor, 0 when the cursor is not on a chip.
+	 */
+	private int chipAt(PickerEntry entry, double mx, double my) {
+		int levels = Math.max(1, entry.info.maxLevel());
+		for (int level = 1; level <= levels; level++) {
+			float chipX = entry.chipStartX + (level - 1) * (entry.chipSize + entry.chipGap);
+			if (pointInRect(mx, my, chipX, entry.chipY, entry.chipSize, entry.chipSize)) {
+				return level;
+			}
+		}
+		return 0;
+	}
+
 	private boolean widgetContains(Object widget, double mx, double my) {
 		if (widget instanceof Toggle toggle) {
 			return toggle.contains(mx, my);
@@ -770,6 +1188,9 @@ public final class XorClientScreen extends Screen {
 		}
 		if (widget instanceof Slider slider) {
 			return slider.contains(mx, my);
+		}
+		if (widget instanceof Button button) {
+			return button.contains(mx, my);
 		}
 		return false;
 	}
@@ -824,24 +1245,21 @@ public final class XorClientScreen extends Screen {
 			lastDraggable = draggable;
 			computeLayout();
 		}
-		if (settingsOpen) {
-			layoutSettings();
-		} else {
-			layoutMain();
-		}
+		layoutCurrentPage();
 		renderPanel(graphics);
 		renderSidebar(graphics, mouseX, mouseY);
-		if (settingsOpen) {
-			renderSettings(graphics, mouseX, mouseY);
-		} else {
-			renderMain(graphics, mouseX, mouseY);
+		switch (page) {
+			case MODULE_LIST -> renderMain(graphics, mouseX, mouseY);
+			case SETTINGS -> renderSettings(graphics, mouseX, mouseY);
+			case BOOK_EDITOR -> renderBookEditor(graphics, mouseX, mouseY);
+			case BOOK_PICKER -> renderBookPicker(graphics, mouseX, mouseY);
 		}
 		if (openDropdown != null) {
 			openDropdown.renderPopup(graphics, font, mouseX, mouseY, width, height);
 		}
 		MainEntry hoverEntry = null;
-		if (!settingsOpen && openDropdown == null && !draggingList && !scrollbarDragging && draggingSlider == null
-				&& scrollView.contains(mouseX, mouseY)) {
+		if (page == Page.MODULE_LIST && openDropdown == null && !draggingList && !scrollbarDragging
+				&& draggingSlider == null && scrollView.contains(mouseX, mouseY)) {
 			hoverEntry = findMainEntry(mouseX, mouseY);
 		}
 		Module hoverModule = hoverEntry == null ? null : hoverEntry.module;
@@ -913,6 +1331,8 @@ public final class XorClientScreen extends Screen {
 				keybind.setDisabled(disabled);
 			} else if (widget instanceof Slider slider) {
 				slider.setDisabled(disabled);
+			} else if (widget instanceof Button button) {
+				button.setDisabled(disabled);
 			}
 			if (disabled && activeKeybind != null && activeKeybind == entry.widget) {
 				activeKeybind.setListening(false);
@@ -969,7 +1389,7 @@ public final class XorClientScreen extends Screen {
 		headerIconTile.render(graphics);
 
 		float titleX = contentX + headerTile + Draw.clamp(headerTile * 0.20f, 5f, 9f);
-		float titleMax = Math.max(24f, pillX - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
+		float titleMax = Math.max(24f, headerRightStart - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
 		renderHeaderHeader(graphics, activeTab.getTitle(), activeTab.getSubtitle(), titleX, titleMax);
 
 		Draw.roundedBorder(graphics, pillX, pillY, pillW, pillH, pillH / 2f, 1f, Theme.FIELD_BORDER, Theme.FIELD);
@@ -1073,7 +1493,7 @@ public final class XorClientScreen extends Screen {
 		}
 		backButton.render(graphics, font, mouseX, mouseY);
 		float titleX = backX + backSize + Draw.clamp(headerTile * 0.20f, 5f, 9f);
-		float maxTitleArea = Math.max(24f, headerToggleX - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
+		float maxTitleArea = Math.max(24f, headerRightStart - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
 		renderHeaderHeader(graphics, settingsModule.getName(), settingsModule.getDescription(), titleX, maxTitleArea);
 
 		Toggle headerToggle = toggleFor(settingsModule);
@@ -1134,12 +1554,178 @@ public final class XorClientScreen extends Screen {
 				}
 				multi.renderButton(graphics, font, mouseX, mouseY);
 			} else if (widget instanceof Keybind keybind) {
-				keybind.render(graphics, font, mouseX, mouseY);
+				keybind.render(graphics);
 			} else if (widget instanceof Slider slider) {
 				if (entry.setting instanceof NumberSetting numberSetting) {
 					slider.setValue(numberSetting.getValue());
 				}
-				slider.render(graphics, font, mouseX, mouseY);
+				slider.render(graphics);
+			} else if (widget instanceof Button button) {
+				button.render(graphics, font, mouseX, mouseY);
+			}
+		} finally {
+			graphics.disableScissor();
+		}
+	}
+
+	// ------------------------------------------------------------------
+	// Book editor rendering
+	// ------------------------------------------------------------------
+
+	private void renderBookEditor(GuiGraphics graphics, int mouseX, int mouseY) {
+		backButton.render(graphics, font, mouseX, mouseY);
+		float titleX = backX + backSize + Draw.clamp(headerTile * 0.20f, 5f, 9f);
+		float maxTitleArea = Math.max(24f, headerRightStart - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
+		renderHeaderHeader(graphics, "Wanted books", "Books you want villagers to sell. Set a max price for each.",
+				titleX, maxTitleArea);
+
+		bookAddButton.render(graphics, font, mouseX, mouseY);
+		updateResetButtonLabel();
+		bookResetButton.render(graphics, font, mouseX, mouseY);
+		if (searchBox != null) {
+			searchBox.render(graphics, font, mouseX, mouseY);
+		}
+
+		contentDivider.render(graphics);
+		renderSectionHeader(graphics, "Books", bookEntries.size());
+
+		if (bookEntries.isEmpty()) {
+			String message = bookQuery.isEmpty() ? "No books selected. Tap Add." : "No books match your search.";
+			Draw.centeredTruncated(graphics, font, message, scrollView.getX() + scrollView.getWidth() / 2f,
+					Theme.centeredTextY(scrollView.getY(), scrollView.getHeight(), lineHeight),
+					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED, false);
+			return;
+		}
+
+		float viewTop = scrollView.getY();
+		float viewBottom = scrollView.getY() + scrollView.getHeight();
+		Draw.enableScissor(graphics, scrollView.getX(), viewTop, scrollView.getWidth(), scrollView.getHeight());
+		try {
+			for (BookEntry entry : bookEntries) {
+				float cardY = entry.card.getY();
+				if (cardY + entry.card.getHeight() < viewTop - 2f || cardY > viewBottom + 2f) {
+					continue;
+				}
+				renderBookEntry(graphics, entry, mouseX, mouseY);
+			}
+		} finally {
+			graphics.disableScissor();
+		}
+		scrollView.renderScrollbar(graphics);
+	}
+
+	private void renderBookEntry(GuiGraphics graphics, BookEntry entry, int mouseX, int mouseY) {
+		entry.card.renderBackground(graphics, mouseX, mouseY);
+		Draw.enableScissor(graphics, entry.card.getX(), entry.card.getY(), entry.card.getWidth(),
+				entry.card.getHeight());
+		try {
+			entry.iconTile.render(graphics);
+			String title = displayName(entry.book.getId()) + " " + EnchantmentNames.romanLevel(entry.book.getLevel());
+			Draw.textTruncated(graphics, font, title, entry.textX, entry.nameY, entry.textMaxW, Theme.TEXT, true);
+			int price = entry.book.getMaxPrice();
+			String priceText = "Max price: " + price + (price == 1 ? " emerald" : " emeralds");
+			Draw.textTruncated(graphics, font, priceText, entry.textX, entry.descY, entry.textMaxW, Theme.TEXT_MUTED,
+					false);
+			entry.minusButton.render(graphics, font, mouseX, mouseY);
+			entry.plusButton.render(graphics, font, mouseX, mouseY);
+			entry.removeButton.render(graphics, font, mouseX, mouseY);
+		} finally {
+			graphics.disableScissor();
+		}
+	}
+
+	/**
+	 * The reset button asks for a second click before it clears the list.
+	 */
+	private void updateResetButtonLabel() {
+		if (resetConfirmUntil == 0L) {
+			return;
+		}
+		if (System.currentTimeMillis() < resetConfirmUntil) {
+			return;
+		}
+		resetConfirmUntil = 0L;
+		bookResetButton.setLabel("Reset", Theme.TEXT_MUTED, false);
+	}
+
+	private void handleResetClick() {
+		long now = System.currentTimeMillis();
+		if (now < resetConfirmUntil) {
+			resetConfirmUntil = 0L;
+			bookResetButton.setLabel("Reset", Theme.TEXT_MUTED, false);
+			if (bookSetting != null) {
+				bookSetting.resetToDefaults();
+			}
+			return;
+		}
+		resetConfirmUntil = now + RESET_CONFIRM_MILLIS;
+		bookResetButton.setLabel("Sure?", Theme.ACCENT, true);
+	}
+
+	// ------------------------------------------------------------------
+	// Book picker rendering
+	// ------------------------------------------------------------------
+
+	private void renderBookPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+		backButton.render(graphics, font, mouseX, mouseY);
+		float titleX = backX + backSize + Draw.clamp(headerTile * 0.20f, 5f, 9f);
+		float maxTitleArea = Math.max(24f, headerRightStart - Draw.clamp(headerTile * 0.18f, 5f, 8f) - titleX);
+		renderHeaderHeader(graphics, "Add book", "Tap a level to add or remove it.", titleX, maxTitleArea);
+
+		if (searchBox != null) {
+			searchBox.render(graphics, font, mouseX, mouseY);
+		}
+
+		contentDivider.render(graphics);
+		renderSectionHeader(graphics, "Enchantments", pickerEntries.size());
+
+		if (pickerEntries.isEmpty()) {
+			String message = pickerQuery.isEmpty() ? "No enchantments found." : "No enchantments match your search.";
+			Draw.centeredTruncated(graphics, font, message, scrollView.getX() + scrollView.getWidth() / 2f,
+					Theme.centeredTextY(scrollView.getY(), scrollView.getHeight(), lineHeight),
+					Math.max(20f, scrollView.getWidth() - 16f), Theme.TEXT_MUTED, false);
+			return;
+		}
+
+		float viewTop = scrollView.getY();
+		float viewBottom = scrollView.getY() + scrollView.getHeight();
+		Draw.enableScissor(graphics, scrollView.getX(), viewTop, scrollView.getWidth(), scrollView.getHeight());
+		try {
+			for (PickerEntry entry : pickerEntries) {
+				float cardY = entry.card.getY();
+				if (cardY + entry.card.getHeight() < viewTop - 2f || cardY > viewBottom + 2f) {
+					continue;
+				}
+				renderPickerEntry(graphics, entry, mouseX, mouseY);
+			}
+		} finally {
+			graphics.disableScissor();
+		}
+		scrollView.renderScrollbar(graphics);
+	}
+
+	private void renderPickerEntry(GuiGraphics graphics, PickerEntry entry, int mouseX, int mouseY) {
+		entry.card.renderBackground(graphics, mouseX, mouseY);
+		Draw.enableScissor(graphics, entry.card.getX(), entry.card.getY(), entry.card.getWidth(),
+				entry.card.getHeight());
+		try {
+			entry.iconTile.render(graphics);
+			Draw.textTruncated(graphics, font, entry.info.name(), entry.textX, entry.nameY, entry.textMaxW, Theme.TEXT,
+					true);
+			int levels = Math.max(1, entry.info.maxLevel());
+			for (int level = 1; level <= levels; level++) {
+				float chipX = entry.chipStartX + (level - 1) * (entry.chipSize + entry.chipGap);
+				boolean wanted = bookSetting != null && bookSetting.contains(entry.info.id(), level);
+				boolean hovered = pointInRect(mouseX, mouseY, chipX, entry.chipY, entry.chipSize, entry.chipSize);
+				int fill = wanted ? Theme.ACCENT : (hovered ? Theme.FIELD_HOVER : Theme.FIELD);
+				int border = wanted ? Theme.ACCENT : (hovered ? Theme.CARD_BORDER_HOVER : Theme.FIELD_BORDER);
+				int textColor = wanted ? Theme.PANEL : Theme.TEXT_MUTED;
+				Draw.roundedBorder(graphics, chipX, entry.chipY, entry.chipSize, entry.chipSize,
+						Math.max(3f, entry.chipSize * 0.28f), 1f, border, fill);
+				String numeral = EnchantmentNames.romanLevel(level);
+				Draw.centeredTruncated(graphics, font, numeral, chipX + entry.chipSize / 2f,
+						Theme.centeredTextY(entry.chipY, entry.chipSize, lineHeight),
+						Math.max(4f, entry.chipSize - 4f), textColor, true);
 			}
 		} finally {
 			graphics.disableScissor();
@@ -1184,10 +1770,12 @@ public final class XorClientScreen extends Screen {
 				}
 			}
 		}
-		if (settingsOpen) {
-			return mouseClickedSettings(mx, my, button);
-		}
-		return mouseClickedMain(mx, my, button);
+		return switch (page) {
+			case MODULE_LIST -> mouseClickedMain(mx, my, button);
+			case SETTINGS -> mouseClickedSettings(mx, my, button);
+			case BOOK_EDITOR -> mouseClickedBookEditor(mx, my, button);
+			case BOOK_PICKER -> mouseClickedBookPicker(mx, my, button);
+		};
 	}
 
 	private boolean mouseClickedMain(double mx, double my, int button) {
@@ -1233,7 +1821,7 @@ public final class XorClientScreen extends Screen {
 	private boolean mouseClickedSettings(double mx, double my, int button) {
 		if (button == 0) {
 			if (backButton.contains(mx, my)) {
-				closeSettings();
+				goBack();
 				return true;
 			}
 			if (settingsModule != null
@@ -1266,6 +1854,77 @@ public final class XorClientScreen extends Screen {
 				draggingSlider = slider;
 				pressedSetting = null;
 			}
+			return true;
+		}
+		return true;
+	}
+
+	private boolean mouseClickedBookEditor(double mx, double my, int button) {
+		if (button == 0) {
+			if (backButton.contains(mx, my)) {
+				goBack();
+				return true;
+			}
+			if (bookAddButton.contains(mx, my)) {
+				openBookPicker();
+				return true;
+			}
+			if (bookResetButton.contains(mx, my)) {
+				handleResetClick();
+				return true;
+			}
+			if (searchBox != null && searchBox.contains(mx, my)) {
+				return true;
+			}
+		}
+		if (!scrollView.contains(mx, my)) {
+			return isInsidePanel(mx, my);
+		}
+		if (startScrollbarDrag(mx, my)) {
+			return true;
+		}
+		if (button == 0 || button == 1) {
+			if (button == 1) {
+				return true;
+			}
+			BookEntry row = findBookEntry(mx, my);
+			pointerDownInList = true;
+			draggingList = false;
+			pressY = my;
+			pressScroll = scrollView.getScroll();
+			pressedBook = row;
+			pressOnSettingWidget = row != null && bookButtonAt(row, mx, my) >= 0;
+			return true;
+		}
+		return true;
+	}
+
+	private boolean mouseClickedBookPicker(double mx, double my, int button) {
+		if (button == 0) {
+			if (backButton.contains(mx, my)) {
+				goBack();
+				return true;
+			}
+			if (searchBox != null && searchBox.contains(mx, my)) {
+				return true;
+			}
+		}
+		if (!scrollView.contains(mx, my)) {
+			return isInsidePanel(mx, my);
+		}
+		if (startScrollbarDrag(mx, my)) {
+			return true;
+		}
+		if (button == 0 || button == 1) {
+			if (button == 1) {
+				return true;
+			}
+			PickerEntry row = findPickerEntry(mx, my);
+			pointerDownInList = true;
+			draggingList = false;
+			pressY = my;
+			pressScroll = scrollView.getScroll();
+			pressedPicker = row;
 			return true;
 		}
 		return true;
@@ -1311,6 +1970,51 @@ public final class XorClientScreen extends Screen {
 				openDropdown = null;
 				activeKeybind = keybind;
 			}
+		} else if (widget instanceof Button pillButton) {
+			if (pillButton.contains(mx, my)) {
+				if (entry.setting instanceof BookListSetting bookSetting) {
+					openBookEditor(bookSetting);
+				} else if (entry.setting instanceof ButtonSetting buttonSetting) {
+					buttonSetting.click();
+				}
+			}
+		}
+	}
+
+	private void activateBookEntry(BookEntry entry, double mx, double my) {
+		if (bookSetting == null) {
+			return;
+		}
+		int index = bookButtonAt(entry, mx, my);
+		if (index < 0) {
+			return;
+		}
+		String id = entry.book.getId();
+		int level = entry.book.getLevel();
+		if (index == 0) {
+			int price = Math.max(1, entry.book.getMaxPrice() - 1);
+			bookSetting.setMaxPrice(id, level, price);
+		} else if (index == 1) {
+			int price = Math.min(BookListSetting.MAX_PRICE, entry.book.getMaxPrice() + 1);
+			bookSetting.setMaxPrice(id, level, price);
+		} else {
+			bookSetting.removeBook(id, level);
+		}
+	}
+
+	private void activatePickerEntry(PickerEntry entry, double mx, double my) {
+		if (bookSetting == null) {
+			return;
+		}
+		int level = chipAt(entry, mx, my);
+		if (level < 1) {
+			return;
+		}
+		String id = entry.info.id();
+		if (bookSetting.contains(id, level)) {
+			bookSetting.removeBook(id, level);
+		} else {
+			bookSetting.addBook(id, level, BookListSetting.MAX_PRICE);
 		}
 	}
 
@@ -1344,22 +2048,37 @@ public final class XorClientScreen extends Screen {
 		}
 		boolean wasDragging = draggingList;
 		if (!wasDragging && button == 0) {
-			if (settingsOpen) {
-				if (pressedSetting != null && pressOnSettingWidget) {
-					activateSettingWidget(pressedSetting, mx, my, button);
-				}
-			} else if (pressedMain != null) {
-				MainEntry entry = pressedMain;
-				boolean onSettingsBtn = pointInRect(mx, my, entry.settingsX, entry.settingsY, entry.settingsW,
-						entry.settingsH);
-				if (pressOnSettingsButton) {
-					if (onSettingsBtn) {
-						openSettings(entry.module);
+			switch (page) {
+				case MODULE_LIST -> {
+					if (pressedMain != null) {
+						MainEntry entry = pressedMain;
+						boolean onSettingsBtn = pointInRect(mx, my, entry.settingsX, entry.settingsY, entry.settingsW,
+								entry.settingsH);
+						if (pressOnSettingsButton) {
+							if (onSettingsBtn) {
+								openSettings(entry.module);
+							}
+						} else if (entry.card.contains(mx, my) && !onSettingsBtn) {
+							Module module = entry.module;
+							module.toggle();
+							toggleFor(module).setValue(module.isEnabled());
+						}
 					}
-				} else if (entry.card.contains(mx, my) && !onSettingsBtn) {
-					Module module = entry.module;
-					module.toggle();
-					toggleFor(module).setValue(module.isEnabled());
+				}
+				case SETTINGS -> {
+					if (pressedSetting != null && pressOnSettingWidget) {
+						activateSettingWidget(pressedSetting, mx, my, button);
+					}
+				}
+				case BOOK_EDITOR -> {
+					if (pressedBook != null && pressOnSettingWidget) {
+						activateBookEntry(pressedBook, mx, my);
+					}
+				}
+				case BOOK_PICKER -> {
+					if (pressedPicker != null) {
+						activatePickerEntry(pressedPicker, mx, my);
+					}
 				}
 			}
 		}
@@ -1462,10 +2181,10 @@ public final class XorClientScreen extends Screen {
 			return true;
 		}
 
-		if (!settingsOpen && key == InputConstants.KEY_BACKSPACE) {
+		if (page != Page.SETTINGS && key == InputConstants.KEY_BACKSPACE) {
 			if (searchBox != null && !searchBox.getQuery().isEmpty()) {
 				searchBox.deleteLastChar();
-				query = searchBox.getQuery();
+				applyQuery(searchBox.getQuery());
 				scrollView.setScroll(0f);
 				return true;
 			}
@@ -1493,12 +2212,12 @@ public final class XorClientScreen extends Screen {
 		if (suppressedKey >= 0) {
 			return true;
 		}
-		if (activeKeybind != null || openDropdown != null || settingsOpen) {
+		if (activeKeybind != null || openDropdown != null || page == Page.SETTINGS) {
 			return false;
 		}
 		if (searchBox != null && event.isAllowedChatCharacter()) {
 			searchBox.append(event.codepointAsString());
-			query = searchBox.getQuery();
+			applyQuery(searchBox.getQuery());
 			scrollView.setScroll(0f);
 			return true;
 		}

@@ -27,6 +27,7 @@ public final class Button {
 	private float iconSize = 16f;
 	private boolean active;
 	private boolean bold;
+	private boolean disabled;
 	private Runnable action;
 
 	public void setBounds(float x, float y, float w, float h) {
@@ -81,6 +82,17 @@ public final class Button {
 		this.active = active;
 	}
 
+	/**
+	 * Greys the button out and stops it from reacting to clicks.
+	 */
+	public void setDisabled(boolean disabled) {
+		this.disabled = disabled;
+	}
+
+	public boolean isDisabled() {
+		return disabled;
+	}
+
 	public void setRadius(float radius) {
 		this.radius = radius;
 	}
@@ -94,6 +106,9 @@ public final class Button {
 	}
 
 	public boolean mouseClicked(double mx, double my, int button) {
+		if (disabled) {
+			return false;
+		}
 		if (button == 0 && contains(mx, my)) {
 			if (action != null) {
 				action.run();
@@ -107,7 +122,7 @@ public final class Button {
 		if (w <= 0f || h <= 0f) {
 			return;
 		}
-		boolean hovered = contains(mouseX, mouseY);
+		boolean hovered = !disabled && contains(mouseX, mouseY);
 		int bg;
 		int bd;
 		int ic;
@@ -122,6 +137,12 @@ public final class Button {
 			bd = hovered ? hoverBorder : border;
 			ic = iconColor;
 			tc = textColor;
+		}
+		if (disabled) {
+			bg = Draw.dim(bg);
+			bd = Draw.dim(bd);
+			ic = Draw.dim(ic);
+			tc = Draw.dim(tc);
 		}
 		if ((bd >>> 24) != 0) {
 			Draw.roundedBorder(graphics, x, y, w, h, radius, 1f, bd, bg);
