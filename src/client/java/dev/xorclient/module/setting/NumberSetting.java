@@ -1,11 +1,20 @@
 package dev.xorclient.module.setting;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 public final class NumberSetting extends Setting {
+	/** One value of the setting and the label that is shown for it. */
+	public record ValueLabel(double value, String label) {
+	}
+
 	private final double min;
 	private final double max;
 	private final double step;
 	private final String zeroLabel;
 	private final String suffix;
+	private final List<ValueLabel> valueLabels = new ArrayList<>();
 	private double value;
 
 	public NumberSetting(String name, double defaultValue, double min, double max, double step) {
@@ -70,6 +79,22 @@ public final class NumberSetting extends Setting {
 	 */
 	public String getSuffix() {
 		return suffix;
+	}
+
+	/**
+	 * Label that is shown instead of the number for one value, for example
+	 * "5 (Minecraft)". The label replaces the number and the suffix.
+	 */
+	public NumberSetting valueLabel(double value, String label) {
+		valueLabels.add(new ValueLabel(value, label));
+		return this;
+	}
+
+	/**
+	 * All labels that replace the number for a certain value.
+	 */
+	public List<ValueLabel> getValueLabels() {
+		return Collections.unmodifiableList(valueLabels);
 	}
 
 	public void setValue(double raw) {

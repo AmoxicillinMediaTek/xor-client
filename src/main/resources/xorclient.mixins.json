@@ -9,6 +9,8 @@
 		"MinecraftMixin",
 		"GameRendererMixin",
 		"MultiPlayerGameModeMixin",
+		"MultiPlayerGameModeAccessor",
+		"LivingEntityAccessor",
 		"MixinKeyboardHandler",
 		"MixinAntiHunger",
 		"ServerboundMovePlayerPacketAccessor",

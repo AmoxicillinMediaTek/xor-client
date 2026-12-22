@@ -1,6 +1,8 @@
 package dev.xorclient.gui.component;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.DoubleConsumer;
 
 import dev.xorclient.gui.Draw;
@@ -23,6 +25,7 @@ public final class Slider {
 	private boolean disabled;
 	private String zeroLabel;
 	private String suffix;
+	private final Map<Double, String> valueLabels = new LinkedHashMap<>();
 	private DoubleConsumer onValue;
 
 	public Slider(double min, double max, double step, double initialValue) {
@@ -56,6 +59,13 @@ public final class Slider {
 	 */
 	public void setZeroLabel(String zeroLabel) {
 		this.zeroLabel = zeroLabel;
+	}
+
+	/**
+	 * Label shown instead of the number for one value, for example "5 (Minecraft)".
+	 */
+	public void setValueLabel(double value, String label) {
+		valueLabels.put(value, label);
 	}
 
 	/**
@@ -141,6 +151,10 @@ public final class Slider {
 	private String formatValue() {
 		if (zeroLabel != null && Math.abs(value) < 1.0E-9) {
 			return zeroLabel;
+		}
+		String label = valueLabels.get(value);
+		if (label != null) {
+			return label;
 		}
 		String text = String.format(Locale.ROOT, "%." + decimals() + "f", value);
 		if (suffix == null || suffix.isEmpty()) {

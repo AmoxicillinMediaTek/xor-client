@@ -16,4 +16,7 @@ public interface MinecraftInvoker {
 
 	@Accessor("missTime")
 	void xorclient$setMissTime(int missTime);
+
+	@Accessor("rightClickDelay")
+	void xorclient$setItemUseCooldown(int rightClickDelay);
 }

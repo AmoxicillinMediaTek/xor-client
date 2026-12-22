@@ -840,6 +840,9 @@ public final class XorClientScreen extends Screen {
 						numberSetting.getValue());
 				slider.setZeroLabel(numberSetting.getZeroLabel());
 				slider.setSuffix(numberSetting.getSuffix());
+				for (NumberSetting.ValueLabel label : numberSetting.getValueLabels()) {
+					slider.setValueLabel(label.value(), label.label());
+				}
 				slider.setOnValue(numberSetting::setValue);
 				entry.widget = slider;
 			} else if (setting instanceof MultiSelectSetting multiSetting) {

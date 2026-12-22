@@ -3,10 +3,10 @@
 	"id": "xorclient",
 	"version": "${version}",
 	"name": "XOR Client",
-	"description": "A lightweight client-side Minecraft QoL mod with a clean, responsive in-game menu.",
+	"description": "Another hacked client",
 	"icon": "assets/xorclient/icon.png",
 	"authors": [
-		"XOR Client"
+		"Internal_media"
 	],
 	"license": "MIT",
 	"environment": "client",

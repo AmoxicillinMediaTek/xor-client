@@ -50,10 +50,16 @@ import net.minecraft.world.entity.player.Inventory;
  * uses as a job site until the wanted book shows up in the trade offers.
  */
 public class AutoLibrarian extends Module {
+	/**
+	 * The ticks the lectern stays away from the villager before it is placed again. The
+	 * villager needs a moment without its job site to forget the job.
+	 */
+	private static final int PLACE_GAP_TICKS = 3;
+
 	private enum State {
 		NORMAL,
 		BREAKING,
-		WAITING_LOSS,
+		GAP,
 		PLACING
 	}
 
@@ -75,7 +81,7 @@ public class AutoLibrarian extends Module {
 	private int actionDelay;
 	private int retryDelay;
 	private int stuckTicks;
-	private int waitLossTicks;
+	private int gapTicks;
 	private int experiencedCount;
 	private String lastReason = "";
 	private final Set<UUID> experiencedVillagers = new HashSet<>();
@@ -111,7 +117,7 @@ public class AutoLibrarian extends Module {
 		actionDelay = 0;
 		retryDelay = 0;
 		stuckTicks = 0;
-		waitLossTicks = 0;
+		gapTicks = 0;
 		lastReason = "";
 		experiencedVillagers.clear();
 		experiencedCount = 0;
@@ -151,7 +157,7 @@ public class AutoLibrarian extends Module {
 		}
 		switch (state) {
 			case BREAKING -> breakStep(client, player);
-			case WAITING_LOSS -> waitLossStep(client, player);
+			case GAP -> gapStep(client, player);
 			case PLACING -> placeStep(client, player);
 			default -> normalStep(client, player);
 		}
@@ -212,6 +218,8 @@ public class AutoLibrarian extends Module {
 				chat(player, "Villager is not a librarian yet. Placing lectern...");
 			} else if (canBecomeLibrarian(villager)) {
 				state = State.BREAKING;
+				// The sneak is held from here on, so the new lectern can be placed right away.
+				setSneaking(client, true);
 				chat(player, "Villager is not a librarian yet. Replacing lectern...");
 			} else {
 				// The villager is on its way to the lectern, give it some time.
@@ -353,11 +361,17 @@ public class AutoLibrarian extends Module {
 		BlockPos pos = jobSite;
 		if (pos == null) {
 			state = State.NORMAL;
+			setSneaking(client, false);
 			return;
 		}
+		// The sneak is held from the first broken tick on, so the lectern can be placed
+		// right away when the block is gone.
+		setSneaking(client, true);
 		BlockState blockState = level.getBlockState(pos);
 		if (blockState.isAir() || blockState.canBeReplaced()) {
-			state = isLibrarian(villager) ? State.WAITING_LOSS : State.PLACING;
+			// The villager needs a moment without its job site to forget the job.
+			state = State.GAP;
+			gapTicks = 0;
 			stuckTicks = 0;
 			return;
 		}
@@ -384,17 +398,20 @@ public class AutoLibrarian extends Module {
 		stuckTicks = 0;
 	}
 
-	private void waitLossStep(Minecraft client, LocalPlayer player) {
-		if (villager == null || !isLibrarian(villager)) {
-			state = State.PLACING;
-			waitLossTicks = 0;
+	/**
+	 * The short gap between the broken lectern and the new one. The villager needs a
+	 * few ticks without its job site to forget the job, then the lectern is placed
+	 * again in the same tick.
+	 */
+	private void gapStep(Minecraft client, LocalPlayer player) {
+		setSneaking(client, true);
+		gapTicks++;
+		if (gapTicks < PLACE_GAP_TICKS) {
 			return;
 		}
-		waitLossTicks++;
-		if (waitLossTicks >= 60) {
-			state = State.PLACING;
-			waitLossTicks = 0;
-		}
+		gapTicks = 0;
+		state = State.PLACING;
+		placeStep(client, player);
 	}
 
 	private void placeStep(Minecraft client, LocalPlayer player) {
@@ -402,6 +419,7 @@ public class AutoLibrarian extends Module {
 		BlockPos pos = jobSite;
 		if (pos == null) {
 			state = State.NORMAL;
+			setSneaking(client, false);
 			return;
 		}
 		BlockState blockState = level.getBlockState(pos);
@@ -410,21 +428,20 @@ public class AutoLibrarian extends Module {
 				state = State.NORMAL;
 				retryDelay = 40;
 				stuckTicks = 0;
+				setSneaking(client, false);
 			} else {
 				state = State.BREAKING;
 			}
 			return;
 		}
-		if (!ensureLecternInHand(client, player)) {
-			return;
-		}
-		if (!player.isCrouching() && !player.isShiftKeyDown()) {
-			setSneaking(client, true);
+		setSneaking(client, true);
+		// The lectern is selected in the same tick, so no tick is lost here.
+		ensureLecternInHand(client, player);
+		if (!isEnabled()) {
 			return;
 		}
 		BlockHitResult hit = computePlaceParams(level, player, pos);
 		if (hit == null) {
-			setSneaking(client, false);
 			stuckTicks++;
 			if (stuckTicks == 20) {
 				chat(player, "Can't place the lectern: no reachable block next to the job site.");
@@ -442,9 +459,8 @@ public class AutoLibrarian extends Module {
 			setSneaking(client, false);
 			stuckTicks = 0;
 			state = State.NORMAL;
-			retryDelay = 20;
+			retryDelay = 40;
 		} else {
-			setSneaking(client, false);
 			stuckTicks++;
 			if (stuckTicks == 20) {
 				chat(player, "Can't place the lectern: something is in the way (the villager may be standing there).");
@@ -798,9 +814,10 @@ public class AutoLibrarian extends Module {
 	}
 
 	/**
-	 * Makes sure a lectern is in the selected hotbar slot.
+	 * Makes sure a lectern is in the selected hotbar slot. The lectern is taken from the
+	 * main inventory with a swap when it is not in the hotbar yet.
 	 */
-	private boolean ensureLecternInHand(Minecraft client, LocalPlayer player) {
+	private void ensureLecternInHand(Minecraft client, LocalPlayer player) {
 		Inventory inventory = player.getInventory();
 		for (int slot = 0; slot < inventory.getSelectionSize(); slot++) {
 			if (inventory.getItem(slot).is(net.minecraft.world.item.Items.LECTERN)) {
@@ -808,19 +825,18 @@ public class AutoLibrarian extends Module {
 					inventory.setSelectedSlot(slot);
 					client.getConnection().send(new ServerboundSetCarriedItemPacket(slot));
 				}
-				return true;
+				return;
 			}
 		}
 		for (int slot = inventory.getSelectionSize(); slot < inventory.getContainerSize(); slot++) {
 			if (inventory.getItem(slot).is(net.minecraft.world.item.Items.LECTERN)) {
 				int hotbar = inventory.getSelectedSlot();
 				client.gameMode.handleInventoryMouseClick(0, slot, hotbar, ClickType.SWAP, player);
-				return false;
+				return;
 			}
 		}
 		chat(player, "No lectern in your inventory.");
 		disable();
-		return false;
 	}
 
 	private void setSneaking(Minecraft client, boolean value) {
@@ -931,7 +947,7 @@ public class AutoLibrarian extends Module {
 		actionDelay = 0;
 		retryDelay = 0;
 		stuckTicks = 0;
-		waitLossTicks = 0;
+		gapTicks = 0;
 		experiencedCount = 0;
 		lastReason = "";
 		experiencedVillagers.clear();
