@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/main/resources/assets/xorclient/icon.png" width="96" alt="XOR Client logo">
+</p>
+
 # XOR Client
 
 XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clean, responsive in-game menu and a small set of optional player utilities that run entirely on the client.
@@ -17,23 +21,24 @@ XOR Client is a client-side Minecraft QoL mod for Fabric 1.21.11. It adds a clea
 - **World** tab with world modules:
   - **Bactro** — visual tweaks ported from [BactroMod](https://modrinth.com/mod/bactromod) by Bactrosaurus (LGPL-3.0-only, see `THIRD_PARTY.md`). Settings: **Boat Map**, **No Elder Guardian Overlay**, **No Fog**, **Fullbright**, **Item Scaling** with **Item Scale** (1–100%, default 100%), **Low Fire** with **Low Fire Offset** (-100..100), **Low Shield** with **Low Shield Offset** (-100..100), **No Pumpkin Blur**, **Totem Overlay** with **Totem Overlay Size** (1–100%, default 100%), and **Keybind**. Every option is off by default and only applies while the module is on.
   - **Highlights** — highlights the hitbox of the player you are looking at with an outline and a fill. Settings: only the **Keybind**. It draws the box of the **Hitbox** module, so the highlight follows its **Width**, **Height** and **Targets**.
-- **Settings** tab with a **GUI** module offering three font options (**Minecraft** default, **JetBrains Mono**, and **Roboto Mono**) and a configurable open/close keybind (default **Right Shift**). Font changes apply to the whole interface immediately.
+- **Settings** tab with a **GUI** module offering three font options (**Minecraft** default, **JetBrains Mono**, and **Roboto Mono**), a **Draggable** toggle (on by default) and a configurable open/close keybind (default **Right Shift**). Font changes apply to the whole interface immediately. With **Draggable** on you can move the menu anywhere by dragging the logo area of the sidebar or the header row, and the position is remembered.
+- **Keybind Notification** — on by default. Shows a notification above the hotbar when a module keybind turns a module on or off.
 - **AntiHunger** — reduces or negates hunger loss, allowing you to sprint and perform actions longer.
 - **AutoRespawn** — automatically respawns you after death, getting you back into action faster.
 - **NoEntityInteract** — prevents interaction with entities you don't want to click, like armor stands during combat. Modes: Only blocks, Only pickaxe, Ignore sword, Ignore axe.
 - **NoRotate** — prevents the server from forcing your view rotation.
 - **XCarry** — allows you to carry items in your 2x2 crafting grid, expanding inventory space.
 - Every module has a **Keybind** setting that toggles it (the **GUI** module's Keybind opens/closes the GUI instead and never toggles the module). Modules can also have extra keybinds with their own action, like the **SpearLunge** lunge key.
-- Pressing a module's **Keybind** shows its new state above the hotbar, for example `AutoAttack: ON`, with **ON** in green and **OFF** in red.
+- Pressing a module's **Keybind** shows its new state above the hotbar, for example `AutoAttack: ON`, with **ON** in green and **OFF** in red. The **Keybind Notification** module controls this and is on by default.
 - The **GUI** module turns on automatically when the GUI opens and off when it closes, so the selected font always applies while the GUI is open.
-- Config is saved automatically to `config/xorclient.json` (enabled states, modes, keybinds, numbers, multi-select targets and the last used tab).
+- Config is saved automatically to `config/xorclient.json` (enabled states, modes, keybinds, numbers, multi-select targets, the last used tab and the menu position).
 - Works on desktop and mobile launchers, including PojavLauncher and Zalith.
 
 ## Installation
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 1.21.11.
 2. Install [Fabric API](https://modrinth.com/mod/fabric-api) into your `mods` folder.
-3. Download the XOR Client jar from the build artifacts and drop it into your `mods` folder.
+3. Download **XORClient.jar** from the [latest release](https://github.com/AmoxicillinMediaTek/xor-client/releases/latest) (or the **XOR-Client** artifact of the latest [Actions run](https://github.com/AmoxicillinMediaTek/xor-client/actions)) and drop it into your `mods` folder.
 4. Launch the game.
 
 ## Usage

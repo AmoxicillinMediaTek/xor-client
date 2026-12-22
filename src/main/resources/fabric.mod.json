@@ -4,6 +4,7 @@
 	"version": "${version}",
 	"name": "XOR Client",
 	"description": "A lightweight client-side Minecraft QoL mod with a clean, responsive in-game menu.",
+	"icon": "assets/xorclient/icon.png",
 	"authors": [
 		"XOR Client"
 	],

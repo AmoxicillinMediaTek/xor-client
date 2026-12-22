@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
+import dev.xorclient.XorClientClient;
 import dev.xorclient.gui.Icon;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.module.setting.Setting;
@@ -26,9 +27,14 @@ public abstract class Module {
 	};
 
 	protected Module(String name, String description, ModuleTab tab) {
+		this(name, description, tab, false);
+	}
+
+	protected Module(String name, String description, ModuleTab tab, boolean defaultEnabled) {
 		this.name = name;
 		this.description = description;
 		this.tab = tab;
+		this.enabled = defaultEnabled;
 	}
 
 	protected <T extends Setting> T addSetting(T setting) {
@@ -97,11 +103,36 @@ public abstract class Module {
 		if (client == null || client.level == null || client.player == null) {
 			return;
 		}
+		if (!showsKeybindNotification()) {
+			return;
+		}
 		boolean enabled = isEnabled();
 		Component message = Component.literal(getName() + ": ")
 				.append(Component.literal(enabled ? "ON" : "OFF")
 						.withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED));
 		client.gui.setOverlayMessage(message, false);
+	}
+
+	/**
+	 * The notification is only shown while the Keybind Notification module is on. Turning
+	 * that module off with its own keybind still gives feedback.
+	 */
+	private boolean showsKeybindNotification() {
+		if (alwaysShowsKeybindNotification()) {
+			return true;
+		}
+		ModuleManager manager = XorClientClient.getModuleManager();
+		if (manager == null) {
+			return false;
+		}
+		return manager.isKeybindNotificationEnabled();
+	}
+
+	/**
+	 * Modules that always show their own notification override this.
+	 */
+	protected boolean alwaysShowsKeybindNotification() {
+		return false;
 	}
 
 	public void onEnable() {

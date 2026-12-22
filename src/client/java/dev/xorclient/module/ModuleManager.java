@@ -11,6 +11,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.xorclient.config.ConfigManager;
 import dev.xorclient.gui.XorClientScreen;
 import dev.xorclient.module.impl.Gui;
+import dev.xorclient.module.impl.KeybindNotification;
 import dev.xorclient.module.setting.KeybindSetting;
 import dev.xorclient.util.XorKeyHook;
 import net.minecraft.client.Minecraft;
@@ -23,6 +24,8 @@ public final class ModuleManager {
 	private boolean guiKeyDown;
 	private boolean loading;
 	private String lastTabId = "";
+	private float panelOffsetX;
+	private float panelOffsetY;
 
 	public void register(Module module) {
 		module.setChangeListener(this::onModuleChanged);
@@ -118,6 +121,38 @@ public final class ModuleManager {
 
 	public void setLastTabId(String lastTabId) {
 		this.lastTabId = lastTabId == null ? "" : lastTabId;
+	}
+
+	/**
+	 * The GUI panel position, stored as a fraction of the screen size so it survives
+	 * window resizes and GUI scale changes.
+	 */
+	public float getPanelOffsetX() {
+		return panelOffsetX;
+	}
+
+	public float getPanelOffsetY() {
+		return panelOffsetY;
+	}
+
+	public void setPanelOffset(float offsetX, float offsetY) {
+		this.panelOffsetX = offsetX;
+		this.panelOffsetY = offsetY;
+	}
+
+	/**
+	 * True when the GUI panel can be dragged around.
+	 */
+	public boolean isGuiDraggable() {
+		return guiModule != null && guiModule.isDraggable();
+	}
+
+	/**
+	 * True while the Keybind Notification module is on.
+	 */
+	public boolean isKeybindNotificationEnabled() {
+		KeybindNotification module = getModule(KeybindNotification.class);
+		return module != null && module.isEnabled();
 	}
 
 	public void setGuiModuleOpenState(boolean open) {

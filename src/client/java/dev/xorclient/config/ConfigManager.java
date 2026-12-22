@@ -53,6 +53,12 @@ public final class ConfigManager {
 			if (lastTabElement != null && lastTabElement.isJsonPrimitive()) {
 				manager.setLastTabId(lastTabElement.getAsString());
 			}
+			JsonElement offsetXElement = root.get("panelOffsetX");
+			JsonElement offsetYElement = root.get("panelOffsetY");
+			if (offsetXElement != null && offsetXElement.isJsonPrimitive()
+					&& offsetYElement != null && offsetYElement.isJsonPrimitive()) {
+				manager.setPanelOffset(offsetXElement.getAsFloat(), offsetYElement.getAsFloat());
+			}
 			for (Module module : manager.getModules()) {
 				JsonElement moduleElement = root.get(module.getName());
 				if (moduleElement == null || !moduleElement.isJsonObject()) {
@@ -114,6 +120,8 @@ public final class ConfigManager {
 		try {
 			JsonObject root = new JsonObject();
 			root.addProperty("lastTab", manager.getLastTabId());
+			root.addProperty("panelOffsetX", manager.getPanelOffsetX());
+			root.addProperty("panelOffsetY", manager.getPanelOffsetY());
 			for (Module module : manager.getModules()) {
 				JsonObject moduleObject = new JsonObject();
 				moduleObject.addProperty("enabled", manager.isGuiModule(module) ? false : module.isEnabled());

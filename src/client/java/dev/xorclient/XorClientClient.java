@@ -9,6 +9,7 @@ import dev.xorclient.module.impl.Gui;
 import dev.xorclient.module.impl.Highlights;
 import dev.xorclient.module.impl.Hitbox;
 import dev.xorclient.module.impl.JumpReset;
+import dev.xorclient.module.impl.KeybindNotification;
 import dev.xorclient.module.impl.KeyPearl;
 import dev.xorclient.module.impl.MaceSwap;
 import dev.xorclient.module.impl.NoEntityInteract;
@@ -32,6 +33,7 @@ public final class XorClientClient implements ClientModInitializer {
 		moduleManager.register(new AutoAttack());
 		moduleManager.register(new Hitbox());
 		moduleManager.register(new KeyPearl());
+		moduleManager.register(new KeybindNotification());
 		moduleManager.register(new MaceSwap());
 		moduleManager.register(new SpearLunge());
 		moduleManager.register(new Highlights());

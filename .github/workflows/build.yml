@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: build-release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -30,10 +34,28 @@ jobs:
       - name: Build
         run: ./gradlew build --no-daemon
 
+      - name: Prepare XORClient.jar
+        run: |
+          set -e
+          mkdir -p dist
+          JAR=$(ls build/libs/*.jar | grep -v -e '-sources\.jar$' -e '-dev\.jar$' | head -n 1)
+          echo "Using $JAR"
+          cp "$JAR" dist/XORClient.jar
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: XOR-Client
-          path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+          path: dist/XORClient.jar
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest dist/XORClient.jar \
+            --target "$GITHUB_SHA" --latest \
+            --title "XOR Client (latest build)" \
+            --notes "Automated build of ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Requires Fabric Loader and Fabric API for Minecraft 1.21.11. Drop XORClient.jar into your mods folder."

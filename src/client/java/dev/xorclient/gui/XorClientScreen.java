@@ -133,6 +133,13 @@ public final class XorClientScreen extends Screen {
 	private boolean swallowNextChar;
 	// Fallback mode: the open key was physically released since this screen opened
 	private boolean openKeyReleased;
+	// Draggable panel, the offset is a fraction of the screen size
+	private float panelOffsetX;
+	private float panelOffsetY;
+	private boolean draggingPanel;
+	private float dragGrabX;
+	private float dragGrabY;
+	private boolean lastDraggable;
 
 	public XorClientScreen(ModuleManager manager) {
 		this(manager, null);
@@ -142,6 +149,9 @@ public final class XorClientScreen extends Screen {
 		super(Theme.text("XOR Client"));
 		this.manager = manager;
 		this.parent = parent;
+		this.panelOffsetX = manager.getPanelOffsetX();
+		this.panelOffsetY = manager.getPanelOffsetY();
+		this.lastDraggable = manager.isGuiDraggable();
 		this.activeTab = defaultTab();
 	}
 
@@ -265,6 +275,7 @@ public final class XorClientScreen extends Screen {
 		panelX = (width - panelW) / 2f;
 		panelY = (height - panelH) / 2f;
 		panelRadius = Draw.clamp(Math.min(panelW, panelH) * 0.035f, 10f, 20f);
+		applyPanelOffset();
 
 		sidebarX = panelX;
 		sidebarW = panelW * 0.24f;
@@ -329,6 +340,85 @@ public final class XorClientScreen extends Screen {
 		float listBottom = contentBottom;
 		scrollView.setBounds(contentX, listTop, contentW, Math.max(12f, listBottom - listTop));
 		contentDivider.setBounds(contentX, dividerY, contentW);
+		if (searchBox != null) {
+			searchBox.setBounds(searchX, searchY, searchW, searchH);
+		}
+	}
+
+	/**
+	 * Moves the panel to the stored offset, the panel always stays on the screen.
+	 */
+	private void applyPanelOffset() {
+		if (!isDraggable()) {
+			return;
+		}
+		float offsetX = panelOffsetX * width;
+		float offsetY = panelOffsetY * height;
+		panelX = Draw.clamp(panelX + offsetX, 0f, Math.max(0f, width - panelW));
+		panelY = Draw.clamp(panelY + offsetY, 0f, Math.max(0f, height - panelH));
+	}
+
+	private boolean isDraggable() {
+		return manager.isGuiDraggable();
+	}
+
+	/**
+	 * The sidebar top block and the header row are drag handles. The view buttons, the
+	 * search box, the back button and the enable toggle keep their own behavior.
+	 */
+	private boolean isDragHandle(double mx, double my) {
+		if (!isDraggable()) {
+			return false;
+		}
+		if (mx >= sidebarX && mx < sidebarX + sidebarW && my >= panelY && my < titleY + lineHeight) {
+			return true;
+		}
+		if (my < contentTop || my >= contentTop + headerTile) {
+			return false;
+		}
+		if (mx < contentX || mx >= contentRight) {
+			return false;
+		}
+		if (mx >= pillX && mx < pillX + pillW) {
+			return false;
+		}
+		if (searchBox != null && mx >= searchX && mx < searchX + searchW) {
+			return false;
+		}
+		if (settingsOpen) {
+			if (mx >= backX && mx < backX + backSize) {
+				return false;
+			}
+			if (mx >= headerToggleX && mx < headerToggleX + headerToggleW) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private void startPanelDrag(double mx, double my) {
+		draggingPanel = true;
+		dragGrabX = (float) mx - panelX;
+		dragGrabY = (float) my - panelY;
+		openDropdown = null;
+		resetTooltip();
+	}
+
+	private void updatePanelDrag(double mx, double my) {
+		float centeredX = (width - panelW) / 2f;
+		float centeredY = (height - panelH) / 2f;
+		float minOffsetX = -centeredX;
+		float maxOffsetX = (width - panelW) - centeredX;
+		float minOffsetY = -centeredY;
+		float maxOffsetY = (height - panelH) - centeredY;
+		float offsetX = Draw.clamp((float) mx - dragGrabX - centeredX, minOffsetX, Math.max(minOffsetX, maxOffsetX));
+		float offsetY = Draw.clamp((float) my - dragGrabY - centeredY, minOffsetY, Math.max(minOffsetY, maxOffsetY));
+		if (Math.abs(offsetX - panelOffsetX * width) < 0.01f && Math.abs(offsetY - panelOffsetY * height) < 0.01f) {
+			return;
+		}
+		panelOffsetX = offsetX / Math.max(1f, width);
+		panelOffsetY = offsetY / Math.max(1f, height);
+		computeLayout();
 	}
 
 	private void styleViewButton(Button button, Icon icon, float size, boolean grid) {
@@ -729,6 +819,11 @@ public final class XorClientScreen extends Screen {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		updateDisabledStates();
+		boolean draggable = isDraggable();
+		if (draggable != lastDraggable) {
+			lastDraggable = draggable;
+			computeLayout();
+		}
 		if (settingsOpen) {
 			layoutSettings();
 		} else {
@@ -754,7 +849,7 @@ public final class XorClientScreen extends Screen {
 			tooltipModule = hoverModule;
 			tooltipHoverStartNanos = System.nanoTime();
 		}
-		if (hoverEntry != null && System.nanoTime() - tooltipHoverStartNanos >= TOOLTIP_DELAY_NANOS) {
+		if (hoverEntry != null && !draggingPanel && System.nanoTime() - tooltipHoverStartNanos >= TOOLTIP_DELAY_NANOS) {
 			renderTooltip(graphics, hoverEntry.module, mouseX, mouseY);
 		}
 	}
@@ -1077,6 +1172,10 @@ public final class XorClientScreen extends Screen {
 			cancelKeybindListening();
 			return true;
 		}
+		if (button == 0 && isDragHandle(mx, my)) {
+			startPanelDrag(mx, my);
+			return true;
+		}
 		if (button == 0) {
 			for (Tab tab : tabs) {
 				if (tab.contains(mx, my)) {
@@ -1221,6 +1320,15 @@ public final class XorClientScreen extends Screen {
 		double my = event.y();
 		int button = event.button();
 
+		if (draggingPanel) {
+			draggingPanel = false;
+			if (manager.getPanelOffsetX() != panelOffsetX || manager.getPanelOffsetY() != panelOffsetY) {
+				manager.setPanelOffset(panelOffsetX, panelOffsetY);
+				manager.save();
+			}
+			clearPointer();
+			return true;
+		}
 		if (scrollbarDragging) {
 			scrollbarDragging = false;
 			return true;
@@ -1263,6 +1371,10 @@ public final class XorClientScreen extends Screen {
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
 		double mx = event.x();
 		double my = event.y();
+		if (draggingPanel) {
+			updatePanelDrag(mx, my);
+			return true;
+		}
 		if (scrollbarDragging) {
 			updateScrollbarDrag(my);
 			resetTooltip();
